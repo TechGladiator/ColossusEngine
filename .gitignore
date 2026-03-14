@@ -1,0 +1,172 @@
+# =========================
+
+# Colossus Engine .gitignore
+
+# =========================
+
+# -------------------------
+
+# Build directories
+
+# -------------------------
+
+build/
+Build/
+out/
+bin/
+lib/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+CMakeScripts/
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+
+# -------------------------
+
+# Generated binaries
+
+# -------------------------
+
+*.exe
+*.dll
+*.lib
+*.so
+*.dylib
+*.app
+*.out
+
+# -------------------------
+
+# Object / compiled files
+
+# -------------------------
+
+*.o
+*.obj
+*.a
+*.lo
+*.la
+*.pch
+*.pdb
+*.idb
+*.ilk
+
+# -------------------------
+
+# Visual Studio
+
+# -------------------------
+
+.vs/
+*.VC.db
+*.VC.opendb
+*.sln
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# -------------------------
+
+# JetBrains Rider / CLion
+
+# -------------------------
+
+.idea/
+*.iml
+
+# -------------------------
+
+# VSCode
+
+# -------------------------
+
+.vscode/
+
+# -------------------------
+
+# Mac
+
+# -------------------------
+
+.DS_Store
+
+# -------------------------
+
+# Linux temp
+
+# -------------------------
+
+*~
+
+# -------------------------
+
+# Logs
+
+# -------------------------
+
+*.log
+
+# -------------------------
+
+# Cache / temp files
+
+# -------------------------
+
+.cache/
+tmp/
+temp/
+*.tmp
+
+# -------------------------
+
+# Editor runtime data
+
+# (optional but recommended)
+
+# -------------------------
+
+Saved/
+DerivedDataCache/
+
+# -------------------------
+
+# Asset import cache
+
+# -------------------------
+
+AssetCache/
+
+# -------------------------
+
+# Third-party build artifacts
+
+# -------------------------
+
+ThirdParty/**/build/
+ThirdParty/**/bin/
+ThirdParty/**/lib/
+
+# -------------------------
+
+# Package outputs
+
+# -------------------------
+
+dist/
+release/
+packages/
+
+# -------------------------
+
+# Coverage / profiling
+
+# -------------------------
+
+*.gcda
+*.gcno
+*.gcov
+*.prof
