@@ -39,6 +39,11 @@ namespace Colossus
         return m_Scene->TryGetEntityData(m_UUID)->MeshRenderer;
     }
 
+    std::optional<SpinComponent>& Entity::Spin() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->Spin;
+    }
+
     Entity Scene::CreateEntity(const std::string& name)
     {
         return CreateEntityWithUUID(UUID(), name);
@@ -80,6 +85,7 @@ namespace Colossus
         destination->Camera = source->Camera;
         destination->Light = source->Light;
         destination->MeshRenderer = source->MeshRenderer;
+        destination->Spin = source->Spin;
         return duplicate;
     }
 
@@ -134,8 +140,19 @@ namespace Colossus
         return newScene;
     }
 
-    void Scene::OnUpdateRuntime(Timestep)
+    void Scene::OnUpdateRuntime(Timestep timestep)
     {
+        for (const auto id : m_EntityOrder)
+        {
+            auto* data = TryGetEntityData(id);
+            if (data == nullptr || !data->Spin.has_value())
+            {
+                continue;
+            }
+
+            const glm::vec3 axis = glm::length(data->Spin->Axis) > 0.0f ? glm::normalize(data->Spin->Axis) : glm::vec3(0.0f, 1.0f, 0.0f);
+            data->Transform.Rotation += axis * data->Spin->Speed * timestep.GetSeconds();
+        }
     }
 
     void Scene::Clear()

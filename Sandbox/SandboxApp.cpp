@@ -1,8 +1,10 @@
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Layer.h"
+#include "Engine/Serialization/SceneSerializer.h"
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Scene/Scene.h"
 
@@ -12,34 +14,38 @@ namespace Colossus
     {
     public:
         SandboxLayer()
-            : Layer("SandboxLayer")
+            : Layer("SandboxLayer"),
+              m_AssetManager(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Sandbox/Assets")
         {
         }
 
         void OnAttach() override
         {
+            m_AssetManager.ScanAssets();
+
             m_Scene = CreateRef<Scene>();
+            SceneSerializer serializer(m_Scene);
+            if (!serializer.Deserialize(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Sandbox/Assets/Scenes/Default.colscene"))
+            {
+                Entity camera = m_Scene->CreateEntity("Sandbox Camera");
+                camera.Camera() = CameraComponent {};
+                camera.Transform().Translation = { 0.0f, 1.5f, 5.0f };
 
-            Entity camera = m_Scene->CreateEntity("Sandbox Camera");
-            camera.Camera() = CameraComponent {};
-            camera.Transform().Translation = { 0.0f, 1.5f, 5.0f };
+                Entity light = m_Scene->CreateEntity("Sandbox Sun");
+                light.Light() = LightComponent {};
+                light.Light()->Direction = { -0.45f, -1.0f, -0.25f };
+                light.Light()->Intensity = 1.2f;
 
-            Entity light = m_Scene->CreateEntity("Sandbox Sun");
-            light.Light() = LightComponent {};
-            light.Light()->Direction = { -0.45f, -1.0f, -0.25f };
-            light.Light()->Intensity = 1.2f;
-
-            Entity cube = m_Scene->CreateEntity("Sandbox Cube");
-            cube.MeshRenderer() = MeshRendererComponent {};
-            cube.Transform().Translation = { 0.0f, 0.5f, 0.0f };
+                Entity cube = m_Scene->CreateEntity("Sandbox Cube");
+                cube.MeshRenderer() = MeshRendererComponent {};
+                cube.Transform().Translation = { 0.0f, 0.5f, 0.0f };
+                cube.Spin() = SpinComponent {};
+            }
         }
 
         void OnUpdate(Timestep timestep) override
         {
-            m_Rotation += timestep.GetSeconds() * 0.75f;
-
-            Entity cube = m_Scene->GetEntity(m_Scene->GetEntityOrder().back());
-            cube.Transform().Rotation.y = m_Rotation;
+            m_Scene->OnUpdateRuntime(timestep);
 
             Entity cameraEntity = m_Scene->GetPrimaryCameraEntity();
             if (!cameraEntity || !cameraEntity.Camera().has_value())
@@ -58,13 +64,13 @@ namespace Colossus
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             m_Renderer.RenderGrid(projection * view);
-            m_Renderer.RenderScene(*m_Scene, projection * view, cameraEntity.Transform().Translation);
+            m_Renderer.RenderScene(*m_Scene, m_AssetManager, projection * view, cameraEntity.Transform().Translation);
         }
 
     private:
+        AssetManager m_AssetManager;
         Ref<Scene> m_Scene;
         SceneRenderer m_Renderer;
-        float m_Rotation = 0.0f;
     };
 
     class SandboxApplication final : public Application

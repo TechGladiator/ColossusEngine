@@ -7,6 +7,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include "Engine/Utilities/UUID.h"
+
 namespace Colossus
 {
     struct TagComponent
@@ -58,6 +60,14 @@ namespace Colossus
     struct MeshRendererComponent
     {
         PrimitiveMesh Primitive = PrimitiveMesh::Cube;
+        UUID MeshAsset {};
+        UUID AlbedoTextureAsset {};
         glm::vec4 AlbedoColor { 0.75f, 0.75f, 0.8f, 1.0f };
+    };
+
+    struct SpinComponent
+    {
+        glm::vec3 Axis { 0.0f, 1.0f, 0.0f };
+        float Speed = 1.0f;
     };
 }

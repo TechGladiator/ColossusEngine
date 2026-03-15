@@ -1,10 +1,15 @@
 # Asset System
 
-Phase 1 keeps asset handling manual and scene-driven.
+Phase 2 adds a deliberately small asset layer:
 
-Phase 2 will introduce:
+- stable UUID handles derived from asset-relative paths
+- filesystem scan of the active asset root
+- cached OBJ mesh loading
+- cached texture loading
+- editor-facing metadata for the content browser and inspector
 
-- UUID-based asset metadata
-- model import through Assimp
-- texture import and registry
-- content browser integration
+Future work:
+
+- persistent asset database
+- Assimp-backed import for more formats
+- import settings and reimport flow

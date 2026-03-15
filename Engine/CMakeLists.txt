@@ -1,4 +1,6 @@
 set(COLOSSUS_ENGINE_SOURCES
+    Assets/AssetManager.cpp
+    Assets/MeshImporter.cpp
     Core/Application.cpp
     Core/LayerStack.cpp
     Core/Log.cpp
@@ -6,9 +8,11 @@ set(COLOSSUS_ENGINE_SOURCES
     Platform/Input.cpp
     Renderer/EditorCamera.cpp
     Renderer/Framebuffer.cpp
+    Renderer/Material.cpp
     Renderer/Mesh.cpp
     Renderer/SceneRenderer.cpp
     Renderer/Shader.cpp
+    Renderer/Texture2D.cpp
     Scene/Scene.cpp
     Serialization/SceneSerializer.cpp
     Utilities/UUID.cpp
@@ -39,6 +43,8 @@ target_link_libraries(ColossusEngine
         ${COLOSSUS_GLAD_TARGET}
         ${COLOSSUS_GLM_TARGET}
         ${COLOSSUS_YAML_TARGET}
+        windowscodecs
+        ole32
 )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${COLOSSUS_ENGINE_SOURCES})

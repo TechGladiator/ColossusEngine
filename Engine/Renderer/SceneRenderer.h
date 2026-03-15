@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 
+#include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/Base.h"
 
 namespace Colossus
@@ -16,10 +17,11 @@ namespace Colossus
     public:
         SceneRenderer();
 
-        void RenderScene(const Scene& scene, const glm::mat4& viewProjection, const glm::vec3& cameraPosition);
+        void RenderScene(const Scene& scene, AssetManager& assetManager, const glm::mat4& viewProjection, const glm::vec3& cameraPosition);
         void RenderGrid(const glm::mat4& viewProjection);
 
     private:
+        Ref<class Texture2D> m_FallbackTexture;
         Ref<Shader> m_LitShader;
         Ref<Shader> m_GridShader;
         Ref<Mesh> m_CubeMesh;

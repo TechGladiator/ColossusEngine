@@ -8,6 +8,7 @@ namespace Colossus
     {
         float Position[3];
         float Normal[3];
+        float TexCoord[2];
     };
 
     class Mesh

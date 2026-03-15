@@ -23,6 +23,7 @@ namespace Colossus
         std::optional<CameraComponent> Camera;
         std::optional<LightComponent> Light;
         std::optional<MeshRendererComponent> MeshRenderer;
+        std::optional<SpinComponent> Spin;
     };
 
     class Scene

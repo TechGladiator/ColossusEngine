@@ -47,7 +47,7 @@ namespace Colossus::Editor
         }
     }
 
-    void InspectorPanel::OnImGuiRender(Entity selectionContext)
+    void InspectorPanel::OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset)
     {
         ImGui::Begin("Inspector");
 
@@ -92,7 +92,52 @@ namespace Colossus::Editor
 
             if (selectionContext.MeshRenderer().has_value() && ImGui::CollapsingHeader("Mesh Renderer", ImGuiTreeNodeFlags_DefaultOpen))
             {
+                const AssetMetadata* meshMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->MeshAsset);
+                const AssetMetadata* textureMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->AlbedoTextureAsset);
+
+                ImGui::Text("Mesh Asset: %s", meshMetadata != nullptr ? meshMetadata->DisplayName.c_str() : "Primitive Cube");
+                if (selectedAsset.Value() != 0)
+                {
+                    const AssetMetadata* selectedMetadata = assetManager.GetMetadata(selectedAsset);
+                    if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Mesh && ImGui::Button("Assign Selected Mesh"))
+                    {
+                        selectionContext.MeshRenderer()->MeshAsset = selectedAsset;
+                    }
+                    if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Mesh)
+                    {
+                        ImGui::SameLine();
+                    }
+                }
+                if (ImGui::Button("Clear Mesh Asset"))
+                {
+                    selectionContext.MeshRenderer()->MeshAsset = {};
+                }
+
+                ImGui::Text("Albedo Texture: %s", textureMetadata != nullptr ? textureMetadata->DisplayName.c_str() : "Checkerboard");
+                if (selectedAsset.Value() != 0)
+                {
+                    const AssetMetadata* selectedMetadata = assetManager.GetMetadata(selectedAsset);
+                    if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Texture && ImGui::Button("Assign Selected Texture"))
+                    {
+                        selectionContext.MeshRenderer()->AlbedoTextureAsset = selectedAsset;
+                    }
+                    if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Texture)
+                    {
+                        ImGui::SameLine();
+                    }
+                }
+                if (ImGui::Button("Clear Texture Asset"))
+                {
+                    selectionContext.MeshRenderer()->AlbedoTextureAsset = {};
+                }
+
                 ImGui::ColorEdit4("Albedo", glm::value_ptr(selectionContext.MeshRenderer()->AlbedoColor));
+            }
+
+            if (selectionContext.Spin().has_value() && ImGui::CollapsingHeader("Spin", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                DrawVec3Control("Axis", selectionContext.Spin()->Axis);
+                ImGui::DragFloat("Speed", &selectionContext.Spin()->Speed, 0.05f, -10.0f, 10.0f);
             }
 
             if (ImGui::Button("Add Camera"))
@@ -108,6 +153,11 @@ namespace Colossus::Editor
             if (ImGui::Button("Add Mesh"))
             {
                 selectionContext.MeshRenderer() = MeshRendererComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Spin"))
+            {
+                selectionContext.Spin() = SpinComponent {};
             }
         }
 

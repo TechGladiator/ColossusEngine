@@ -133,7 +133,17 @@ namespace Colossus
             {
                 out << YAML::Key << "MeshRenderer" << YAML::Value << YAML::BeginMap;
                 out << YAML::Key << "Primitive" << YAML::Value << static_cast<int>(data->MeshRenderer->Primitive);
+                out << YAML::Key << "MeshAsset" << YAML::Value << static_cast<uint64_t>(data->MeshRenderer->MeshAsset);
+                out << YAML::Key << "AlbedoTextureAsset" << YAML::Value << static_cast<uint64_t>(data->MeshRenderer->AlbedoTextureAsset);
                 out << YAML::Key << "AlbedoColor" << YAML::Value << data->MeshRenderer->AlbedoColor;
+                out << YAML::EndMap;
+            }
+
+            if (data->Spin.has_value())
+            {
+                out << YAML::Key << "Spin" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "Axis" << YAML::Value << data->Spin->Axis;
+                out << YAML::Key << "Speed" << YAML::Value << data->Spin->Speed;
                 out << YAML::EndMap;
             }
 
@@ -206,7 +216,22 @@ namespace Colossus
             {
                 entity.MeshRenderer() = MeshRendererComponent {};
                 entity.MeshRenderer()->Primitive = static_cast<PrimitiveMesh>(meshNode["Primitive"].as<int>());
+                if (meshNode["MeshAsset"])
+                {
+                    entity.MeshRenderer()->MeshAsset = UUID(meshNode["MeshAsset"].as<uint64_t>());
+                }
+                if (meshNode["AlbedoTextureAsset"])
+                {
+                    entity.MeshRenderer()->AlbedoTextureAsset = UUID(meshNode["AlbedoTextureAsset"].as<uint64_t>());
+                }
                 entity.MeshRenderer()->AlbedoColor = meshNode["AlbedoColor"].as<glm::vec4>();
+            }
+
+            if (const auto spinNode = entityNode["Spin"])
+            {
+                entity.Spin() = SpinComponent {};
+                entity.Spin()->Axis = spinNode["Axis"].as<glm::vec3>();
+                entity.Spin()->Speed = spinNode["Speed"].as<float>();
             }
         }
 

@@ -3,6 +3,7 @@ set(COLOSSUS_EDITOR_SOURCES
     EditorLayer.cpp
     Panels/InspectorPanel.cpp
     Panels/SceneHierarchyPanel.cpp
+    Panels/ContentBrowserPanel.cpp
     Panels/ViewportPanel.cpp
 )
 

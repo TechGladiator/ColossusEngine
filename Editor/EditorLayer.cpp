@@ -55,14 +55,18 @@ namespace Colossus
     }
 
     EditorLayer::EditorLayer()
-        : Layer("EditorLayer"), m_Framebuffer({ 1600, 900 })
+        : Layer("EditorLayer"),
+          m_AssetManager(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Sandbox/Assets"),
+          m_Framebuffer({ 1600, 900 })
     {
     }
 
     void EditorLayer::OnAttach()
     {
+        m_AssetManager.ScanAssets();
         CreateDefaultScene();
         m_SceneHierarchyPanel.SetContext(m_EditorScene);
+        m_ContentBrowserPanel.SetAssetRoot(m_AssetManager.GetAssetRoot());
     }
 
     void EditorLayer::OnUpdate(Timestep timestep)
@@ -76,7 +80,13 @@ namespace Colossus
             m_EditorCamera.SetViewportSize(viewportSize.x, viewportSize.y);
         }
 
-        m_EditorCamera.OnUpdate(timestep, m_ViewportPanel.IsHovered());
+        m_EditorCamera.OnUpdate(timestep, m_ViewportPanel.IsHovered() && m_SceneState == SceneState::Edit);
+
+        Ref<Scene> scene = GetActiveScene();
+        if (m_SceneState == SceneState::Play && scene != nullptr)
+        {
+            scene->OnUpdateRuntime(timestep);
+        }
 
         m_Framebuffer.Bind();
         glEnable(GL_DEPTH_TEST);
@@ -84,7 +94,10 @@ namespace Colossus
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         m_SceneRenderer.RenderGrid(m_EditorCamera.GetViewProjection());
-        m_SceneRenderer.RenderScene(*m_EditorScene, m_EditorCamera.GetViewProjection(), m_EditorCamera.GetPosition());
+        if (scene != nullptr)
+        {
+            m_SceneRenderer.RenderScene(*scene, m_AssetManager, m_EditorCamera.GetViewProjection(), m_EditorCamera.GetPosition());
+        }
         m_Framebuffer.Unbind();
     }
 
@@ -95,7 +108,8 @@ namespace Colossus
         DrawToolbar();
 
         m_SceneHierarchyPanel.OnImGuiRender(m_SelectionContext);
-        m_InspectorPanel.OnImGuiRender(m_SelectionContext);
+        m_InspectorPanel.OnImGuiRender(m_SelectionContext, m_AssetManager, m_SelectedAsset);
+        m_ContentBrowserPanel.OnImGuiRender(m_AssetManager, m_SelectedAsset);
         m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
         DrawConsole();
         DrawGizmos();
@@ -127,6 +141,20 @@ namespace Colossus
 
         switch (event.GetKeyCode())
         {
+        case GLFW_KEY_P:
+            if (control)
+            {
+                if (m_SceneState == SceneState::Edit)
+                {
+                    OnScenePlay();
+                }
+                else
+                {
+                    OnSceneStop();
+                }
+                return true;
+            }
+            break;
         case GLFW_KEY_N:
             if (control)
             {
@@ -169,6 +197,11 @@ namespace Colossus
 
     void EditorLayer::NewScene()
     {
+        if (m_SceneState == SceneState::Play)
+        {
+            OnSceneStop();
+        }
+
         CreateDefaultScene();
         m_SelectionContext = {};
         m_SceneHierarchyPanel.SetContext(m_EditorScene);
@@ -176,6 +209,11 @@ namespace Colossus
 
     void EditorLayer::OpenScene(const std::filesystem::path& path)
     {
+        if (m_SceneState == SceneState::Play)
+        {
+            OnSceneStop();
+        }
+
         Ref<Scene> newScene = CreateRef<Scene>();
         SceneSerializer serializer(newScene);
         if (serializer.Deserialize(path))
@@ -199,9 +237,39 @@ namespace Colossus
         }
     }
 
+    void EditorLayer::OnScenePlay()
+    {
+        if (m_SceneState == SceneState::Play || m_EditorScene == nullptr)
+        {
+            return;
+        }
+
+        m_RuntimeScene = m_EditorScene->Copy();
+        m_SceneState = SceneState::Play;
+        m_SelectionContext = {};
+        m_SceneHierarchyPanel.SetContext(m_RuntimeScene);
+        COLOSSUS_INFO("Entered Play mode.");
+    }
+
+    void EditorLayer::OnSceneStop()
+    {
+        if (m_SceneState == SceneState::Edit)
+        {
+            return;
+        }
+
+        m_RuntimeScene.reset();
+        m_SceneState = SceneState::Edit;
+        m_SelectionContext = {};
+        m_SceneHierarchyPanel.SetContext(m_EditorScene);
+        COLOSSUS_INFO("Returned to Edit mode.");
+    }
+
     void EditorLayer::CreateDefaultScene()
     {
         m_EditorScene = CreateRef<Scene>();
+        m_RuntimeScene.reset();
+        m_SceneState = SceneState::Edit;
 
         Entity camera = m_EditorScene->CreateEntity("Editor Camera");
         camera.Camera() = CameraComponent {};
@@ -216,6 +284,20 @@ namespace Colossus
         cube.MeshRenderer() = MeshRendererComponent {};
         cube.Transform().Translation = { 0.0f, 0.5f, 0.0f };
         cube.MeshRenderer()->AlbedoColor = { 0.75f, 0.7f, 0.6f, 1.0f };
+        cube.Spin() = SpinComponent {};
+        cube.Spin()->Speed = 1.2f;
+
+        Entity importedMesh = m_EditorScene->CreateEntity("Imported Pyramid");
+        importedMesh.MeshRenderer() = MeshRendererComponent {};
+        importedMesh.Transform().Translation = { 2.0f, 0.0f, 0.0f };
+        importedMesh.MeshRenderer()->MeshAsset = m_AssetManager.GetHandleForPath("Models/PrototypePyramid.obj");
+        importedMesh.MeshRenderer()->AlbedoTextureAsset = m_AssetManager.GetHandleForPath("Textures/Checkerboard.ppm");
+        importedMesh.MeshRenderer()->AlbedoColor = { 0.9f, 0.9f, 0.95f, 1.0f };
+    }
+
+    Ref<Scene> EditorLayer::GetActiveScene() const
+    {
+        return m_SceneState == SceneState::Play ? m_RuntimeScene : m_EditorScene;
     }
 
     void EditorLayer::DrawDockspace()
@@ -262,6 +344,17 @@ namespace Colossus
                 {
                     SaveScene(m_ScenePathBuffer);
                 }
+                if (ImGui::MenuItem("Play/Stop", "Ctrl+P"))
+                {
+                    if (m_SceneState == SceneState::Edit)
+                    {
+                        OnScenePlay();
+                    }
+                    else
+                    {
+                        OnSceneStop();
+                    }
+                }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit"))
                 {
@@ -296,6 +389,15 @@ namespace Colossus
                 ImGui::EndMenu();
             }
 
+            if (ImGui::BeginMenu("Assets"))
+            {
+                if (ImGui::MenuItem("Refresh Asset Registry"))
+                {
+                    m_AssetManager.ScanAssets();
+                }
+                ImGui::EndMenu();
+            }
+
             ImGui::EndMenuBar();
         }
     }
@@ -312,6 +414,23 @@ namespace Colossus
         {
             SaveScene(m_ScenePathBuffer);
         }
+        ImGui::SameLine();
+        if (m_SceneState == SceneState::Edit)
+        {
+            if (ImGui::Button("Play"))
+            {
+                OnScenePlay();
+            }
+        }
+        else
+        {
+            if (ImGui::Button("Stop"))
+            {
+                OnSceneStop();
+            }
+        }
+        ImGui::SameLine();
+        ImGui::TextUnformatted(m_SceneState == SceneState::Edit ? "Edit" : "Play");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-1.0f);
         ImGui::InputText("##ScenePath", m_ScenePathBuffer, sizeof(m_ScenePathBuffer));
@@ -332,7 +451,7 @@ namespace Colossus
     void EditorLayer::DrawGizmos()
     {
 #ifdef COLOSSUS_HAS_IMGUIZMO
-        if (!m_SelectionContext || m_GizmoOperation == 7 || !m_ViewportPanel.IsHovered())
+        if (!m_SelectionContext || m_GizmoOperation == 7 || !m_ViewportPanel.IsHovered() || m_SceneState != SceneState::Edit)
         {
             return;
         }

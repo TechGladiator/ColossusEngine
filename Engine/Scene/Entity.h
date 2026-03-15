@@ -27,6 +27,7 @@ namespace Colossus
         std::optional<CameraComponent>& Camera() const;
         std::optional<LightComponent>& Light() const;
         std::optional<MeshRendererComponent>& MeshRenderer() const;
+        std::optional<SpinComponent>& Spin() const;
 
     private:
         UUID m_UUID {};

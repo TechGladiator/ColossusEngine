@@ -54,6 +54,8 @@ compile_commands.json
 *.idb
 *.ilk
 
+!Sandbox/Assets/Models/*.obj
+
 # -------------------------
 
 # Visual Studio
@@ -131,6 +133,7 @@ temp/
 
 Saved/
 DerivedDataCache/
+imgui.ini
 
 # -------------------------
 

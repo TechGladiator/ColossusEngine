@@ -3,9 +3,11 @@
 #include <array>
 #include <filesystem>
 
+#include "Editor/Panels/ContentBrowserPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Panels/SceneHierarchyPanel.h"
 #include "Editor/Panels/ViewportPanel.h"
+#include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/Layer.h"
 #include "Engine/Renderer/EditorCamera.h"
 #include "Engine/Renderer/Framebuffer.h"
@@ -25,22 +27,34 @@ namespace Colossus
         void OnEvent(Event& event) override;
 
     private:
+        enum class SceneState
+        {
+            Edit = 0,
+            Play
+        };
+
         bool OnKeyPressed(KeyPressedEvent& event);
 
         void NewScene();
         void OpenScene(const std::filesystem::path& path);
         void SaveScene(const std::filesystem::path& path);
+        void OnScenePlay();
+        void OnSceneStop();
         void CreateDefaultScene();
+        Ref<Scene> GetActiveScene() const;
         void DrawDockspace();
         void DrawMenuBar();
         void DrawToolbar();
         void DrawConsole();
         void DrawGizmos();
 
+        AssetManager m_AssetManager;
         Ref<Scene> m_EditorScene;
+        Ref<Scene> m_RuntimeScene;
         Entity m_SelectionContext;
         Editor::SceneHierarchyPanel m_SceneHierarchyPanel;
         Editor::InspectorPanel m_InspectorPanel;
+        Editor::ContentBrowserPanel m_ContentBrowserPanel;
         Editor::ViewportPanel m_ViewportPanel;
         Framebuffer m_Framebuffer;
         SceneRenderer m_SceneRenderer;
@@ -49,5 +63,7 @@ namespace Colossus
         char m_ScenePathBuffer[260] = "Sandbox/Assets/Scenes/Default.colscene";
         int m_GizmoOperation = 7;
         bool m_ShowDemoWindow = false;
+        UUID m_SelectedAsset;
+        SceneState m_SceneState = SceneState::Edit;
     };
 }

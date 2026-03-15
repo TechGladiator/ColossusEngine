@@ -6,8 +6,10 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
+#include "Engine/Renderer/Material.h"
 #include "Engine/Renderer/Mesh.h"
 #include "Engine/Renderer/Shader.h"
+#include "Engine/Renderer/Texture2D.h"
 #include "Engine/Scene/Scene.h"
 
 namespace Colossus
@@ -17,9 +19,10 @@ namespace Colossus
         m_LitShader = CreateRef<Shader>(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Editor/Resources/Shaders/BasicLit.glsl");
         m_GridShader = CreateRef<Shader>(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Editor/Resources/Shaders/Grid.glsl");
         m_CubeMesh = CreateRef<Mesh>(Mesh::CreateCube());
+        m_FallbackTexture = Texture2D::CreateCheckerboard();
     }
 
-    void SceneRenderer::RenderScene(const Scene& scene, const glm::mat4& viewProjection, const glm::vec3& cameraPosition)
+    void SceneRenderer::RenderScene(const Scene& scene, AssetManager& assetManager, const glm::mat4& viewProjection, const glm::vec3& cameraPosition)
     {
         glm::vec3 lightDirection(-0.5f, -1.0f, -0.3f);
         glm::vec3 lightColor(1.0f);
@@ -53,8 +56,27 @@ namespace Colossus
             }
 
             m_LitShader->SetMat4("u_Model", data->Transform.GetTransform());
-            m_LitShader->SetFloat4("u_AlbedoColor", data->MeshRenderer->AlbedoColor);
-            m_CubeMesh->Draw();
+
+            Material material;
+            material.SetAlbedoColor(data->MeshRenderer->AlbedoColor);
+            if (Ref<Texture2D> texture = assetManager.GetTexture(data->MeshRenderer->AlbedoTextureAsset))
+            {
+                material.SetAlbedoTexture(texture);
+            }
+            else
+            {
+                material.SetAlbedoTexture(m_FallbackTexture);
+            }
+            material.Bind(*m_LitShader);
+
+            if (Ref<Mesh> importedMesh = assetManager.GetMesh(data->MeshRenderer->MeshAsset))
+            {
+                importedMesh->Draw();
+            }
+            else
+            {
+                m_CubeMesh->Draw();
+            }
         }
     }
 

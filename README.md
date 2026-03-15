@@ -22,6 +22,17 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 - off-screen viewport rendering with a lit cube and editor grid
 - sandbox runtime executable demonstrating engine usage
 
+## Current Phase 2 Additions
+
+- filesystem-backed asset registry with stable UUID handles derived from asset paths
+- content browser panel for browsing `Sandbox/Assets`
+- basic OBJ static mesh import
+- basic texture loading for `.ppm`, `.png`, `.jpg`, and `.bmp`
+- simple material flow with albedo tint and optional texture assignment
+- mesh and texture assignment from the inspector using the selected content browser asset
+- edit/play mode switching with scene duplication so edit data is preserved
+- lightweight runtime behavior through a `SpinComponent` for prototype testing
+
 ## Why The Scope Is Intentionally Limited
 
 Colossus Engine is being shaped for one developer. That means the first milestone focuses on a narrow but solid vertical slice:
@@ -89,10 +100,8 @@ Targets:
 
 Planned follow-up work after the foundation is stable:
 
-- asset registry and content browser
 - mesh and texture import through Assimp
-- material system improvements
-- edit/play mode separation
+- richer material system
 - native gameplay component pattern
 - physics integration hook-up
 - audio system integration
