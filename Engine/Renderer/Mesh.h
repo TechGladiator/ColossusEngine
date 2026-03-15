@@ -1,0 +1,33 @@
+#pragma once
+
+#include <vector>
+
+namespace Colossus
+{
+    struct Vertex
+    {
+        float Position[3];
+        float Normal[3];
+    };
+
+    class Mesh
+    {
+    public:
+        Mesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
+        Mesh(Mesh&& other) noexcept;
+        Mesh& operator=(Mesh&& other) noexcept;
+        ~Mesh();
+
+        void Draw() const;
+
+        static Mesh CreateCube();
+
+    private:
+        unsigned int m_VertexArray = 0;
+        unsigned int m_VertexBuffer = 0;
+        unsigned int m_IndexBuffer = 0;
+        uint32_t m_IndexCount = 0;
+    };
+}

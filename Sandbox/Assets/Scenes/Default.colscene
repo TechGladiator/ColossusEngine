@@ -1,0 +1,34 @@
+Scene: Colossus Scene
+Entities:
+  - Entity: 1001
+    Tag: Sandbox Camera
+    Transform:
+      Translation: [0.0, 1.5, 5.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    Camera:
+      Primary: true
+      FieldOfView: 45.0
+      NearClip: 0.1
+      FarClip: 1000.0
+  - Entity: 1002
+    Tag: Sun
+    Transform:
+      Translation: [0.0, 0.0, 0.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    Light:
+      Type: 0
+      Color: [1.0, 1.0, 1.0]
+      Intensity: 1.25
+      Direction: [-0.4, -1.0, -0.25]
+      Range: 10.0
+  - Entity: 1003
+    Tag: Prototype Cube
+    Transform:
+      Translation: [0.0, 0.5, 0.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    MeshRenderer:
+      Primitive: 0
+      AlbedoColor: [0.75, 0.7, 0.6, 1.0]

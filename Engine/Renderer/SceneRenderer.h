@@ -1,0 +1,27 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+#include "Engine/Core/Base.h"
+
+namespace Colossus
+{
+    class EditorCamera;
+    class Mesh;
+    class Scene;
+    class Shader;
+
+    class SceneRenderer
+    {
+    public:
+        SceneRenderer();
+
+        void RenderScene(const Scene& scene, const glm::mat4& viewProjection, const glm::vec3& cameraPosition);
+        void RenderGrid(const glm::mat4& viewProjection);
+
+    private:
+        Ref<Shader> m_LitShader;
+        Ref<Shader> m_GridShader;
+        Ref<Mesh> m_CubeMesh;
+    };
+}

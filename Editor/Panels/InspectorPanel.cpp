@@ -1,0 +1,116 @@
+#include "Editor/Panels/InspectorPanel.h"
+
+#include <cstring>
+
+#include <imgui.h>
+#include <glm/gtc/type_ptr.hpp>
+
+namespace Colossus::Editor
+{
+    namespace
+    {
+        void DrawVec3Control(const char* label, glm::vec3& values, float resetValue = 0.0f)
+        {
+            ImGui::PushID(label);
+            ImGui::Columns(2);
+            ImGui::SetColumnWidth(0, 100.0f);
+            ImGui::TextUnformatted(label);
+            ImGui::NextColumn();
+
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2 { 4.0f, 4.0f });
+
+            auto drawAxis = [&](const char* axisLabel, float& value)
+            {
+                if (ImGui::Button(axisLabel, ImVec2 { 24.0f, 0.0f }))
+                {
+                    value = resetValue;
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(70.0f);
+                ImGui::DragFloat(("##" + std::string(axisLabel)).c_str(), &value, 0.05f);
+                ImGui::SameLine();
+            };
+
+            drawAxis("X", values.x);
+            drawAxis("Y", values.y);
+            if (ImGui::Button("Z", ImVec2 { 24.0f, 0.0f }))
+            {
+                values.z = resetValue;
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(70.0f);
+            ImGui::DragFloat("##Z", &values.z, 0.05f);
+
+            ImGui::PopStyleVar();
+            ImGui::Columns(1);
+            ImGui::PopID();
+        }
+    }
+
+    void InspectorPanel::OnImGuiRender(Entity selectionContext)
+    {
+        ImGui::Begin("Inspector");
+
+        if (selectionContext)
+        {
+            char buffer[256] {};
+            strncpy_s(buffer, sizeof(buffer), selectionContext.Tag().Tag.c_str(), _TRUNCATE);
+            if (ImGui::InputText("Tag", buffer, sizeof(buffer)))
+            {
+                selectionContext.Tag().Tag = buffer;
+            }
+
+            if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                DrawVec3Control("Translation", selectionContext.Transform().Translation);
+
+                glm::vec3 rotationDegrees = glm::degrees(selectionContext.Transform().Rotation);
+                DrawVec3Control("Rotation", rotationDegrees);
+                selectionContext.Transform().Rotation = glm::radians(rotationDegrees);
+
+                DrawVec3Control("Scale", selectionContext.Transform().Scale, 1.0f);
+            }
+
+            if (selectionContext.Camera().has_value() && ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::Checkbox("Primary", &selectionContext.Camera()->Primary);
+                ImGui::DragFloat("Field Of View", &selectionContext.Camera()->FieldOfView, 0.25f, 10.0f, 120.0f);
+                ImGui::DragFloat("Near Clip", &selectionContext.Camera()->NearClip, 0.01f, 0.01f, 10.0f);
+                ImGui::DragFloat("Far Clip", &selectionContext.Camera()->FarClip, 1.0f, 10.0f, 5000.0f);
+            }
+
+            if (selectionContext.Light().has_value() && ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                int lightType = static_cast<int>(selectionContext.Light()->Type);
+                ImGui::Combo("Type", &lightType, "Directional\0Point\0");
+                selectionContext.Light()->Type = static_cast<LightType>(lightType);
+                ImGui::ColorEdit3("Color", glm::value_ptr(selectionContext.Light()->Color));
+                ImGui::DragFloat("Intensity", &selectionContext.Light()->Intensity, 0.05f, 0.0f, 10.0f);
+                DrawVec3Control("Direction", selectionContext.Light()->Direction);
+                ImGui::DragFloat("Range", &selectionContext.Light()->Range, 0.1f, 0.1f, 100.0f);
+            }
+
+            if (selectionContext.MeshRenderer().has_value() && ImGui::CollapsingHeader("Mesh Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::ColorEdit4("Albedo", glm::value_ptr(selectionContext.MeshRenderer()->AlbedoColor));
+            }
+
+            if (ImGui::Button("Add Camera"))
+            {
+                selectionContext.Camera() = CameraComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Light"))
+            {
+                selectionContext.Light() = LightComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Mesh"))
+            {
+                selectionContext.MeshRenderer() = MeshRendererComponent {};
+            }
+        }
+
+        ImGui::End();
+    }
+}
