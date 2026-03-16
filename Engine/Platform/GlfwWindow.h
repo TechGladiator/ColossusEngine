@@ -6,6 +6,7 @@ struct GLFWwindow;
 
 namespace Colossus
 {
+    // GLFW-backed native window implementation used on desktop targets.
     class GlfwWindow final : public Window
     {
     public:
@@ -26,6 +27,7 @@ namespace Colossus
         void Initialize(const WindowSpecification& specification);
         void Shutdown();
 
+        // Mutable state mirrored from GLFW callbacks into engine-friendly data.
         struct WindowData
         {
             std::string Title;

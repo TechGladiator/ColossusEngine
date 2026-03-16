@@ -8,6 +8,7 @@ namespace Colossus
 {
     class Mesh;
 
+    // Utility for importing static meshes from simple OBJ files.
     class MeshImporter
     {
     public:

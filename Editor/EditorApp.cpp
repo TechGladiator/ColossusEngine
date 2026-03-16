@@ -7,6 +7,7 @@
 
 namespace Colossus
 {
+    // Application entry type that boots the editor layer stack.
     class EditorApplication final : public Application
     {
     public:

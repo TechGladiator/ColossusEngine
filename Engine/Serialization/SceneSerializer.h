@@ -8,6 +8,7 @@ namespace Colossus
 {
     class Scene;
 
+    // YAML serializer/deserializer for Scene save/load workflows.
     class SceneSerializer
     {
     public:

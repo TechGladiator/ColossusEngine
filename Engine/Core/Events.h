@@ -5,6 +5,7 @@
 
 namespace Colossus
 {
+    // Enumerates all engine event payload types currently dispatched.
     enum class EventType
     {
         None = 0,
@@ -18,6 +19,7 @@ namespace Colossus
         MouseScrolled
     };
 
+    // Base event interface consumed by application and layers.
     class Event
     {
     public:
@@ -30,6 +32,7 @@ namespace Colossus
         virtual std::string ToString() const { return GetName(); }
     };
 
+    // Type-safe helper for dispatching concrete events from a generic Event&.
     class EventDispatcher
     {
     public:
@@ -54,6 +57,7 @@ namespace Colossus
         Event& m_Event;
     };
 
+    // Signals that the active window requested shutdown.
     class WindowCloseEvent final : public Event
     {
     public:
@@ -62,6 +66,7 @@ namespace Colossus
         const char* GetName() const override { return "WindowCloseEvent"; }
     };
 
+    // Signals a size change for the active window framebuffer.
     class WindowResizeEvent final : public Event
     {
     public:
@@ -89,6 +94,7 @@ namespace Colossus
         unsigned int m_Height;
     };
 
+    // Shared key event payload storing platform key code.
     class KeyEvent : public Event
     {
     public:
@@ -103,6 +109,7 @@ namespace Colossus
         int m_KeyCode;
     };
 
+    // Key press event with repeat count metadata.
     class KeyPressedEvent final : public KeyEvent
     {
     public:
@@ -121,6 +128,7 @@ namespace Colossus
         int m_RepeatCount;
     };
 
+    // Key release event with no repeat count.
     class KeyReleasedEvent final : public KeyEvent
     {
     public:
@@ -134,6 +142,7 @@ namespace Colossus
         const char* GetName() const override { return "KeyReleasedEvent"; }
     };
 
+    // Mouse move event with current cursor coordinates.
     class MouseMovedEvent final : public Event
     {
     public:
@@ -154,6 +163,7 @@ namespace Colossus
         float m_MouseY;
     };
 
+    // Mouse scroll event with X/Y wheel deltas.
     class MouseScrolledEvent final : public Event
     {
     public:
@@ -174,6 +184,7 @@ namespace Colossus
         float m_YOffset;
     };
 
+    // Shared mouse-button payload storing button id.
     class MouseButtonEvent : public Event
     {
     public:
@@ -188,6 +199,7 @@ namespace Colossus
         int m_Button;
     };
 
+    // Mouse button press event.
     class MouseButtonPressedEvent final : public MouseButtonEvent
     {
     public:
@@ -201,6 +213,7 @@ namespace Colossus
         const char* GetName() const override { return "MouseButtonPressedEvent"; }
     };
 
+    // Mouse button release event.
     class MouseButtonReleasedEvent final : public MouseButtonEvent
     {
     public:

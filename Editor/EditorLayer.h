@@ -16,6 +16,7 @@
 
 namespace Colossus
 {
+    // Main editor layer: orchestrates scene editing, rendering, and all docked panels.
     class EditorLayer final : public Layer
     {
     public:
@@ -27,6 +28,7 @@ namespace Colossus
         void OnEvent(Event& event) override;
 
     private:
+        // Controls whether the editor is authoring data or simulating runtime behavior.
         enum class SceneState
         {
             Edit = 0,

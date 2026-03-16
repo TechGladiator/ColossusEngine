@@ -6,6 +6,7 @@
 
 namespace Colossus
 {
+    // Severity levels used by the in-engine logging sink and editor console.
     enum class LogLevel
     {
         Trace = 0,
@@ -14,12 +15,14 @@ namespace Colossus
         Error
     };
 
+    // Single recorded message captured by the global log service.
     struct LogEntry
     {
         LogLevel Level = LogLevel::Info;
         std::string Message;
     };
 
+    // Process-wide logger that stores entries and mirrors output to stdout.
     class Log
     {
     public:

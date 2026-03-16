@@ -12,6 +12,7 @@ namespace Colossus
     class Scene;
     class Shader;
 
+    // High-level renderer that draws scenes and editor grid primitives.
     class SceneRenderer
     {
     public:

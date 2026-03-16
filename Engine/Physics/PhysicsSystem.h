@@ -2,6 +2,7 @@
 
 namespace Colossus
 {
+    // Placeholder physics integration interface for future backends.
     class PhysicsSystem
     {
     public:

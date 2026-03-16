@@ -10,6 +10,7 @@ struct GLFWwindow;
 
 namespace Colossus
 {
+    // Platform-agnostic window creation and presentation settings.
     struct WindowSpecification
     {
         std::string Title = "Colossus Engine";
@@ -18,6 +19,7 @@ namespace Colossus
         bool VSync = true;
     };
 
+    // Abstract window interface implemented by platform backends.
     class Window
     {
     public:

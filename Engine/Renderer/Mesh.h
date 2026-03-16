@@ -5,6 +5,7 @@
 
 namespace Colossus
 {
+    // Interleaved vertex format consumed by the static mesh renderer.
     struct Vertex
     {
         float Position[3];
@@ -12,6 +13,7 @@ namespace Colossus
         float TexCoord[2];
     };
 
+    // OpenGL vertex/index buffer wrapper for drawable static geometry.
     class Mesh
     {
     public:

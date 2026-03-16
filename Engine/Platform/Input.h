@@ -4,6 +4,7 @@
 
 namespace Colossus
 {
+    // Static polling helpers for keyboard and mouse state.
     class Input
     {
     public:

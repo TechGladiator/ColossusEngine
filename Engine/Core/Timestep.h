@@ -2,6 +2,7 @@
 
 namespace Colossus
 {
+    // Lightweight frame delta wrapper with seconds/milliseconds helpers.
     class Timestep
     {
     public:

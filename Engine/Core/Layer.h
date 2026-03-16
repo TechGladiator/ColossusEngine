@@ -8,6 +8,7 @@
 
 namespace Colossus
 {
+    // Base extension point for runtime/editor modules pushed onto the app stack.
     class Layer
     {
     public:

@@ -2,6 +2,7 @@
 
 namespace Colossus
 {
+    // Placeholder audio integration interface for future backends.
     class AudioSystem
     {
     public:

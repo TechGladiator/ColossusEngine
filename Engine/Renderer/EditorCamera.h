@@ -7,6 +7,7 @@
 
 namespace Colossus
 {
+    // Orbit/fly hybrid camera used by the editor viewport.
     class EditorCamera
     {
     public:

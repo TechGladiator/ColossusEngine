@@ -6,6 +6,7 @@
 
 namespace Colossus::Editor
 {
+    // File-system browser rooted at the asset directory with selection support.
     class ContentBrowserPanel
     {
     public:

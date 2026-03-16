@@ -8,6 +8,7 @@
 
 namespace Colossus
 {
+    // OpenGL shader program wrapper with uniform caching utilities.
     class Shader
     {
     public:
