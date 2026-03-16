@@ -1,5 +1,6 @@
 #include "Editor/EditorLayer.h"
 
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 
@@ -221,7 +222,7 @@ namespace Colossus
             m_EditorScene = newScene;
             m_SelectionContext = {};
             m_SceneHierarchyPanel.SetContext(m_EditorScene);
-            strncpy_s(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), path.string().c_str(), _TRUNCATE);
+            std::snprintf(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), "%s", path.string().c_str());
             COLOSSUS_INFO("Loaded scene: " + path.string());
         }
     }
@@ -232,7 +233,7 @@ namespace Colossus
         SceneSerializer serializer(m_EditorScene);
         if (serializer.Serialize(path))
         {
-            strncpy_s(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), path.string().c_str(), _TRUNCATE);
+            std::snprintf(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), "%s", path.string().c_str());
             COLOSSUS_INFO("Saved scene: " + path.string());
         }
     }
