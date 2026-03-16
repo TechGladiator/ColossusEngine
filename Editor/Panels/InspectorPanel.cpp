@@ -1,5 +1,6 @@
 #include "Editor/Panels/InspectorPanel.h"
 
+#include <cstdio>
 #include <cstring>
 
 #include <imgui.h>
@@ -54,7 +55,7 @@ namespace Colossus::Editor
         if (selectionContext)
         {
             char buffer[256] {};
-            strncpy_s(buffer, sizeof(buffer), selectionContext.Tag().Tag.c_str(), _TRUNCATE);
+            std::snprintf(buffer, sizeof(buffer), "%s", selectionContext.Tag().Tag.c_str());
             if (ImGui::InputText("Tag", buffer, sizeof(buffer)))
             {
                 selectionContext.Tag().Tag = buffer;
