@@ -4,8 +4,10 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
 #include <Windows.h>
 #include <wincodec.h>
+#endif
 
 #include <glad/glad.h>
 
@@ -102,6 +104,7 @@ namespace Colossus
 
     Ref<Texture2D> Texture2D::LoadWithWIC(const std::filesystem::path& path)
     {
+#if defined(_WIN32)
         HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         if (FAILED(result) && result != RPC_E_CHANGED_MODE)
         {
@@ -147,5 +150,9 @@ namespace Colossus
         factory->Release();
 
         return CreateRef<Texture2D>(width, height, pixels.data());
+#else
+        COLOSSUS_ERROR("Texture formats other than .ppm are only supported on Windows in the current build: " + path.string());
+        return nullptr;
+#endif
     }
 }

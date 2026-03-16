@@ -43,8 +43,14 @@ target_link_libraries(ColossusEngine
         ${COLOSSUS_GLAD_TARGET}
         ${COLOSSUS_GLM_TARGET}
         ${COLOSSUS_YAML_TARGET}
-        windowscodecs
-        ole32
 )
+
+if (WIN32)
+    target_link_libraries(ColossusEngine
+        PRIVATE
+            windowscodecs
+            ole32
+    )
+endif ()
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${COLOSSUS_ENGINE_SOURCES})
