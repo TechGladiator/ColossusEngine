@@ -113,3 +113,20 @@ Planned follow-up work after the foundation is stable:
 - packaging/export pipeline
 - better editor tooling
 - improved materials and PBR
+
+## Code Documentation
+
+This repository now includes additional inline header comments to make navigation and onboarding easier.
+
+- **Core lifecycle classes** (for example `Application`) are documented with comments that explain responsibility boundaries and lifecycle hooks.
+- **Scene/editor classes** (for example `Scene`, `EditorLayer`, and editor panels) include short intent comments describing their role in the editing workflow.
+- **Asset system types** (for example `AssetManager` and `AssetMetadata`) include comments for registry behavior, caching, and path normalization responsibilities.
+- **Engine-wide class coverage** now extends to platform wrappers, renderer resources, serialization utilities, component types, and subsystem placeholder interfaces.
+
+### Commenting Guidelines
+
+- Prefer concise comments that explain *intent* and *ownership* rather than repeating obvious syntax.
+- Add comments to new classes/structs/enums and to non-obvious methods that encode workflow assumptions.
+- Keep comments updated when behavior changes so documentation remains trustworthy.
+
+For future contributions, prefer brief comments that explain intent and ownership instead of restating obvious function names.

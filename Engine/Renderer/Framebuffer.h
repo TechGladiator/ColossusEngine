@@ -4,12 +4,14 @@
 
 namespace Colossus
 {
+    // Describes framebuffer dimensions used for off-screen rendering.
     struct FramebufferSpecification
     {
         uint32_t Width = 1600;
         uint32_t Height = 900;
     };
 
+    // OpenGL framebuffer wrapper with color/depth attachments.
     class Framebuffer
     {
     public:

@@ -10,6 +10,7 @@
 
 namespace Colossus
 {
+    // Runtime-only sample layer demonstrating scene loading and rendering.
     class SandboxLayer final : public Layer
     {
     public:
@@ -73,6 +74,7 @@ namespace Colossus
         SceneRenderer m_Renderer;
     };
 
+    // Application entry type for running the sandbox executable.
     class SandboxApplication final : public Application
     {
     public:

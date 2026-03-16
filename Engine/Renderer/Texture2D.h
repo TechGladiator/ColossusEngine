@@ -7,6 +7,7 @@
 
 namespace Colossus
 {
+    // GPU 2D texture wrapper with helper loaders for project assets.
     class Texture2D
     {
     public:

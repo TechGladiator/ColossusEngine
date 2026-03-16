@@ -6,6 +6,7 @@
 
 namespace Colossus::Editor
 {
+    // Hosts the rendered framebuffer and reports viewport interaction state.
     class ViewportPanel
     {
     public:

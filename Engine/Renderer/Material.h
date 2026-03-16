@@ -9,6 +9,7 @@ namespace Colossus
     class Shader;
     class Texture2D;
 
+    // Minimal material with albedo color and optional albedo texture.
     class Material
     {
     public:

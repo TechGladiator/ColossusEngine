@@ -5,6 +5,7 @@
 
 namespace Colossus::Editor
 {
+    // Shows scene entities and drives the current editor selection.
     class SceneHierarchyPanel
     {
     public:

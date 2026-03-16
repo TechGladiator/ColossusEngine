@@ -11,11 +11,13 @@
 
 namespace Colossus
 {
+    // Human-readable entity name used by hierarchy and serialization.
     struct TagComponent
     {
         std::string Tag = "Entity";
     };
 
+    // Local-space transform used to place entities in the scene.
     struct TransformComponent
     {
         glm::vec3 Translation { 0.0f, 0.0f, 0.0f };
@@ -29,6 +31,7 @@ namespace Colossus
         }
     };
 
+    // Camera settings used when this entity is the primary view.
     struct CameraComponent
     {
         bool Primary = true;
@@ -37,12 +40,14 @@ namespace Colossus
         float FarClip = 1000.0f;
     };
 
+    // Supported built-in light archetypes.
     enum class LightType
     {
         Directional = 0,
         Point
     };
 
+    // Basic light parameters consumed by the forward renderer.
     struct LightComponent
     {
         LightType Type = LightType::Directional;
@@ -52,11 +57,13 @@ namespace Colossus
         float Range = 10.0f;
     };
 
+    // Built-in primitive mesh options available without imported assets.
     enum class PrimitiveMesh
     {
         Cube = 0
     };
 
+    // Renderable mesh/material assignment for an entity.
     struct MeshRendererComponent
     {
         PrimitiveMesh Primitive = PrimitiveMesh::Cube;
@@ -65,6 +72,7 @@ namespace Colossus
         glm::vec4 AlbedoColor { 0.75f, 0.75f, 0.8f, 1.0f };
     };
 
+    // Runtime test behavior that rotates an entity over time.
     struct SpinComponent
     {
         glm::vec3 Axis { 0.0f, 1.0f, 0.0f };

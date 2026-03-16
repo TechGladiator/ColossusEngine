@@ -5,6 +5,7 @@
 
 namespace Colossus::Editor
 {
+    // Edits components for the currently selected entity.
     class InspectorPanel
     {
     public:

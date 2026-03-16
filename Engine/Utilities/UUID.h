@@ -6,6 +6,7 @@
 
 namespace Colossus
 {
+    // Thin strongly-typed wrapper around a 64-bit unique identifier.
     class UUID
     {
     public:

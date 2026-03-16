@@ -15,6 +15,7 @@
 
 namespace Colossus
 {
+    // POD storage for all components currently supported by an entity.
     struct SceneEntityData
     {
         UUID Id;
@@ -26,6 +27,7 @@ namespace Colossus
         std::optional<SpinComponent> Spin;
     };
 
+    // Lightweight scene graph/state container used by both editor and runtime.
     class Scene
     {
     public:
@@ -41,13 +43,18 @@ namespace Colossus
         const SceneEntityData* TryGetEntityData(UUID uuid) const;
         SceneEntityData* TryGetEntityData(UUID uuid);
 
+        // Returns the entity tagged as the active game camera.
         Entity GetPrimaryCameraEntity();
+        // Builds world-space transform for rendering and gizmo manipulation.
         glm::mat4 GetEntityWorldTransform(Entity entity) const;
 
+        // Deep-copy helper for edit/play scene duplication.
         Ref<Scene> Copy() const;
 
+        // Runs lightweight runtime-only behavior components.
         void OnUpdateRuntime(Timestep timestep);
 
+        // Removes all entities and resets scene state.
         void Clear();
 
     private:

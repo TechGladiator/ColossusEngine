@@ -7,6 +7,7 @@
 
 namespace Colossus
 {
+    // Ordered list of runtime layers and overlays with lifecycle management.
     class LayerStack
     {
     public:

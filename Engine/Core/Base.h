@@ -5,6 +5,7 @@
 
 namespace Colossus
 {
+    // Unique-ownership smart pointer alias used across engine subsystems.
     template <typename T>
     using Scope = std::unique_ptr<T>;
 
@@ -14,6 +15,7 @@ namespace Colossus
         return std::make_unique<T>(std::forward<TArgs>(args)...);
     }
 
+    // Shared-ownership smart pointer alias used for cross-system resources.
     template <typename T>
     using Ref = std::shared_ptr<T>;
 

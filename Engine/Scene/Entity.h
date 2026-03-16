@@ -9,6 +9,7 @@ namespace Colossus
 {
     class Scene;
 
+    // Lightweight scene handle that exposes component accessors by UUID.
     class Entity
     {
     public:
