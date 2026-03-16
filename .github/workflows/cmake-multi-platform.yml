@@ -69,7 +69,7 @@ jobs:
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        & "${{ github.workspace }}/vcpkg/vcpkg.exe" install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-windows
+        & "${{ github.workspace }}/vcpkg/vcpkg.exe" install glfw3 glad glm yaml-cpp "imgui[glfw-binding,opengl3-binding,docking-experimental]" imguizmo --triplet x64-windows
 
     - name: Install dependencies (Linux)
       if: runner.os == 'Linux'
