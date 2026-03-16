@@ -75,7 +75,7 @@ jobs:
       if: runner.os == 'Linux'
       shell: bash
       run: |
-        "${{ github.workspace }}/vcpkg/vcpkg" install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-linux
+        "${{ github.workspace }}/vcpkg/vcpkg" install glfw3 glad glm yaml-cpp "imgui[glfw-binding,opengl3-binding,docking-experimental]" imguizmo --triplet x64-linux
 
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
