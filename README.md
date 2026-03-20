@@ -45,30 +45,129 @@ Colossus Engine is being shaped for one developer. That means the first mileston
 
 Advanced rendering, physics, asset pipelines, animation systems, and scripting are roadmap items, not Phase 1 requirements.
 
-## Build Instructions (Windows)
+## Windows Setup From Scratch
 
-Recommended setup uses CMake and `vcpkg`.
+This project is built with CMake, Visual Studio 2022, and `vcpkg`.
 
-Install dependencies:
+### 1. Install required tools
 
-- `glfw3`
-- `glad`
-- `glm`
-- `yaml-cpp`
-- `imgui`
-- `imguizmo`
+Install these components on a new machine:
 
-Example configure step:
+- Visual Studio 2022 with the `Desktop development with C++` workload
+- CMake 3.24 or newer
+- Git
+
+### 2. Clone the repository
 
 ```powershell
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=[path-to-vcpkg]/scripts/buildsystems/vcpkg.cmake
-cmake --build build --config Debug
+git clone <your-repo-url> ColossusEngine
+cd ColossusEngine
 ```
+
+### 3. Install `vcpkg`
+
+Clone and bootstrap `vcpkg` somewhere stable on your machine:
+
+```powershell
+git clone https://github.com/microsoft/vcpkg E:\dev\vcpkg
+E:\dev\vcpkg\bootstrap-vcpkg.bat
+```
+
+Install the libraries used by Colossus Engine:
+
+```powershell
+E:\dev\vcpkg\vcpkg install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-windows
+```
+
+### 4. Point CMake at `vcpkg`
+
+Choose one of these options.
+
+Option A: set `VCPKG_ROOT` system-wide or in the shell you use for builds.
+
+```powershell
+$env:VCPKG_ROOT = "E:\dev\vcpkg"
+```
+
+Option B: create a local `CMakeUserPresets.json` in the repository root if your `vcpkg` path is machine-specific.
+
+```json
+{
+  "version": 6,
+  "include": [
+    "CMakePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "windows-vs2022-local",
+      "inherits": "colossus-windows-base",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "E:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "local-debug",
+      "configurePreset": "windows-vs2022-local",
+      "configuration": "Debug"
+    }
+  ]
+}
+```
+
+The repository already includes `CMakePresets.json`, which uses `VCPKG_ROOT`. The local user preset is optional and is ignored by Git.
+
+### 5. Generate the Visual Studio solution
+
+```powershell
+.\GenerateProjectFiles.bat
+```
+
+This generates:
+
+- `ColossusEngine.sln`
+- `ProjectFiles\ColossusEditor.vcxproj`
+- `ProjectFiles\ColossusSandbox.vcxproj`
+
+### 6. Build the project
+
+Command line:
+
+```powershell
+cmake --preset windows-vs2022
+cmake --build --preset debug
+```
+
+If you created `CMakeUserPresets.json`, use:
+
+```powershell
+cmake --preset windows-vs2022-local
+cmake --build --preset local-debug
+```
+
+Visual Studio:
+
+1. Open `ColossusEngine.sln`.
+2. Select `Debug | x64`.
+3. Build `ColossusEditor`, `ColossusSandbox`, or `ColossusBuild`.
 
 Targets:
 
 - `ColossusEditor`
 - `ColossusSandbox`
+
+Build outputs:
+
+- `build\bin\Debug\ColossusEditor.exe`
+- `build\bin\Debug\ColossusSandbox.exe`
+
+### 7. Clean rebuild if configuration gets out of sync
+
+```powershell
+Remove-Item -Recurse -Force .\build
+cmd /C ".\ProjectFiles\InvokeTargetBuild.cmd" Build __ALL__ Debug
+```
 
 ## Folder Structure
 
