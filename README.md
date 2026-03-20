@@ -60,7 +60,7 @@ Install these components on a new machine:
 ### 2. Clone the repository
 
 ```powershell
-git clone <your-repo-url> ColossusEngine
+git clone https://github.com/TechGladiator/ColossusEngine.git
 cd ColossusEngine
 ```
 
