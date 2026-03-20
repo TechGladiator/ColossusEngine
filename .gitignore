@@ -19,6 +19,7 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 CMakeScripts/
+CMakeUserPresets.json
 Makefile
 cmake_install.cmake
 install_manifest.txt

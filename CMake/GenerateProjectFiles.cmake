@@ -276,8 +276,12 @@ set "PROJECT_FILES_DIR=%~dp0"
 for %%I in ("%PROJECT_FILES_DIR%..") do set "REPO_ROOT=%%~fI"
 set "BUILD_DIR=%REPO_ROOT%\build"
 set "CACHE_PATH=%BUILD_DIR%\CMakeCache.txt"
+set "EXPECTED_PROJECT=%BUILD_DIR%\ALL_BUILD.vcxproj"
+set "PRESET_NAME="
 set "TOOLCHAIN_ARG="
 
+if exist "%REPO_ROOT%\CMakeUserPresets.json" set "PRESET_NAME=windows-vs2022-local"
+if not defined PRESET_NAME if exist "%REPO_ROOT%\CMakePresets.json" set "PRESET_NAME=windows-vs2022"
 if defined COLOSSUS_CMAKE_TOOLCHAIN_FILE set "TOOLCHAIN_ARG=-DCMAKE_TOOLCHAIN_FILE=%COLOSSUS_CMAKE_TOOLCHAIN_FILE%"
 if not defined TOOLCHAIN_ARG if defined CMAKE_TOOLCHAIN_FILE set "TOOLCHAIN_ARG=-DCMAKE_TOOLCHAIN_FILE=%CMAKE_TOOLCHAIN_FILE%"
 if not defined TOOLCHAIN_ARG if defined VCPKG_ROOT if exist "%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake" set "TOOLCHAIN_ARG=-DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake"
@@ -285,12 +289,33 @@ if not defined TOOLCHAIN_ARG if defined VCPKG_ROOT if exist "%VCPKG_ROOT%\script
 call :Dispatch
 exit /b %errorlevel%
 
-:EnsureConfigured
-if exist "%CACHE_PATH%" exit /b 0
-
+:Configure
 echo Configuring CMake build tree in "%BUILD_DIR%"
-cmake -S "%REPO_ROOT%" -B "%BUILD_DIR%" -G "Visual Studio 17 2022" -A x64 %TOOLCHAIN_ARG%
-exit /b %errorlevel%
+if defined PRESET_NAME (
+    echo Using CMake preset "%PRESET_NAME%"
+    pushd "%REPO_ROOT%"
+    cmake %CMAKE_FRESH_ARG% --preset "%PRESET_NAME%"
+    set "CONFIGURE_EXIT=%errorlevel%"
+    popd
+) else (
+    cmake %CMAKE_FRESH_ARG% -S "%REPO_ROOT%" -B "%BUILD_DIR%" -G "Visual Studio 17 2022" -A x64 %TOOLCHAIN_ARG%
+    set "CONFIGURE_EXIT=%errorlevel%"
+)
+if not "%CONFIGURE_EXIT%"=="0" exit /b %CONFIGURE_EXIT%
+if exist "%EXPECTED_PROJECT%" exit /b 0
+
+echo CMake did not generate "%EXPECTED_PROJECT%".
+exit /b 1
+
+:EnsureConfigured
+set "CMAKE_FRESH_ARG="
+if not exist "%CACHE_PATH%" goto Configure
+if exist "%EXPECTED_PROJECT%" exit /b 0
+
+echo Existing CMake cache found, but "%EXPECTED_PROJECT%" is missing.
+echo Reconfiguring the build tree from scratch.
+set "CMAKE_FRESH_ARG=--fresh"
+goto Configure
 
 :Dispatch
 if /I "%ACTION%"=="Build" goto Build
