@@ -33,6 +33,15 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 - edit/play mode switching with scene duplication so edit data is preserved
 - lightweight runtime behavior through a `SpinComponent` for prototype testing
 
+## Current Phase 3 Additions
+
+- application-owned module registry for engine subsystems and future plugin-style extensions
+- physics scaffolding with `Rigidbody` and `BoxCollider` scene components plus placeholder velocity/gravity integration
+- audio scaffolding with `AudioSource` and `AudioListener` scene components plus simulated runtime state
+- native scripting scaffolding with behavior-name-based `NativeScript` components
+- built-in native behavior registry for quick runtime tests
+- editor inspector support for all new Phase 3 components
+
 ## Why The Scope Is Intentionally Limited
 
 Colossus Engine is being shaped for one developer. That means the first milestone focuses on a narrow but solid vertical slice:
@@ -202,9 +211,9 @@ Planned follow-up work after the foundation is stable:
 - mesh and texture import through Assimp
 - richer material system
 - native gameplay component pattern
-- physics integration hook-up
-- audio system integration
-- plugin/module registration
+- real physics backend integration
+- real audio playback/mixing backend
+- plugin/module loading
 - prefabs
 - animation
 - particles

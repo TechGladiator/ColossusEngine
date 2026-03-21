@@ -29,6 +29,11 @@ namespace Colossus
         std::optional<LightComponent>& Light() const;
         std::optional<MeshRendererComponent>& MeshRenderer() const;
         std::optional<SpinComponent>& Spin() const;
+        std::optional<RigidbodyComponent>& Rigidbody() const;
+        std::optional<BoxColliderComponent>& BoxCollider() const;
+        std::optional<AudioSourceComponent>& AudioSource() const;
+        std::optional<AudioListenerComponent>& AudioListener() const;
+        std::optional<NativeScriptComponent>& NativeScript() const;
 
     private:
         UUID m_UUID {};

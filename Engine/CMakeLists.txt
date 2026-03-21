@@ -4,6 +4,9 @@ set(COLOSSUS_ENGINE_SOURCES
     Core/Application.cpp
     Core/LayerStack.cpp
     Core/Log.cpp
+    Core/ModuleRegistry.cpp
+    Audio/AudioSystem.cpp
+    Physics/PhysicsSystem.cpp
     Platform/GlfwWindow.cpp
     Platform/Input.cpp
     Renderer/EditorCamera.cpp
@@ -14,6 +17,7 @@ set(COLOSSUS_ENGINE_SOURCES
     Renderer/Shader.cpp
     Renderer/Texture2D.cpp
     Scene/Scene.cpp
+    Scripting/ScriptingSystem.cpp
     Serialization/SceneSerializer.cpp
     Utilities/UUID.cpp
 )

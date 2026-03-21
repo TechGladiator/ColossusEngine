@@ -78,4 +78,43 @@ namespace Colossus
         glm::vec3 Axis { 0.0f, 1.0f, 0.0f };
         float Speed = 1.0f;
     };
+
+    struct RigidbodyComponent
+    {
+        bool Enabled = true;
+        bool Dynamic = true;
+        bool UseGravity = false;
+        float Mass = 1.0f;
+        glm::vec3 Velocity { 0.0f, 0.0f, 0.0f };
+    };
+
+    struct BoxColliderComponent
+    {
+        glm::vec3 HalfExtents { 0.5f, 0.5f, 0.5f };
+        glm::vec3 Offset { 0.0f, 0.0f, 0.0f };
+        bool IsTrigger = false;
+    };
+
+    struct AudioSourceComponent
+    {
+        bool Enabled = true;
+        bool PlayOnStart = false;
+        bool Looping = false;
+        bool Muted = false;
+        float Volume = 1.0f;
+        std::string ClipPath;
+        bool SimulatedPlaying = false;
+    };
+
+    struct AudioListenerComponent
+    {
+        bool Primary = true;
+        float MasterGain = 1.0f;
+    };
+
+    struct NativeScriptComponent
+    {
+        bool Enabled = true;
+        std::string BehaviorName;
+    };
 }

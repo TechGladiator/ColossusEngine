@@ -147,6 +147,54 @@ namespace Colossus
                 out << YAML::EndMap;
             }
 
+            if (data->Rigidbody.has_value())
+            {
+                out << YAML::Key << "Rigidbody" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "Enabled" << YAML::Value << data->Rigidbody->Enabled;
+                out << YAML::Key << "Dynamic" << YAML::Value << data->Rigidbody->Dynamic;
+                out << YAML::Key << "UseGravity" << YAML::Value << data->Rigidbody->UseGravity;
+                out << YAML::Key << "Mass" << YAML::Value << data->Rigidbody->Mass;
+                out << YAML::Key << "Velocity" << YAML::Value << data->Rigidbody->Velocity;
+                out << YAML::EndMap;
+            }
+
+            if (data->BoxCollider.has_value())
+            {
+                out << YAML::Key << "BoxCollider" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "HalfExtents" << YAML::Value << data->BoxCollider->HalfExtents;
+                out << YAML::Key << "Offset" << YAML::Value << data->BoxCollider->Offset;
+                out << YAML::Key << "IsTrigger" << YAML::Value << data->BoxCollider->IsTrigger;
+                out << YAML::EndMap;
+            }
+
+            if (data->AudioSource.has_value())
+            {
+                out << YAML::Key << "AudioSource" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "Enabled" << YAML::Value << data->AudioSource->Enabled;
+                out << YAML::Key << "PlayOnStart" << YAML::Value << data->AudioSource->PlayOnStart;
+                out << YAML::Key << "Looping" << YAML::Value << data->AudioSource->Looping;
+                out << YAML::Key << "Muted" << YAML::Value << data->AudioSource->Muted;
+                out << YAML::Key << "Volume" << YAML::Value << data->AudioSource->Volume;
+                out << YAML::Key << "ClipPath" << YAML::Value << data->AudioSource->ClipPath;
+                out << YAML::EndMap;
+            }
+
+            if (data->AudioListener.has_value())
+            {
+                out << YAML::Key << "AudioListener" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "Primary" << YAML::Value << data->AudioListener->Primary;
+                out << YAML::Key << "MasterGain" << YAML::Value << data->AudioListener->MasterGain;
+                out << YAML::EndMap;
+            }
+
+            if (data->NativeScript.has_value())
+            {
+                out << YAML::Key << "NativeScript" << YAML::Value << YAML::BeginMap;
+                out << YAML::Key << "Enabled" << YAML::Value << data->NativeScript->Enabled;
+                out << YAML::Key << "BehaviorName" << YAML::Value << data->NativeScript->BehaviorName;
+                out << YAML::EndMap;
+            }
+
             out << YAML::EndMap;
         }
 
@@ -232,6 +280,49 @@ namespace Colossus
                 entity.Spin() = SpinComponent {};
                 entity.Spin()->Axis = spinNode["Axis"].as<glm::vec3>();
                 entity.Spin()->Speed = spinNode["Speed"].as<float>();
+            }
+
+            if (const auto rigidbodyNode = entityNode["Rigidbody"])
+            {
+                entity.Rigidbody() = RigidbodyComponent {};
+                entity.Rigidbody()->Enabled = rigidbodyNode["Enabled"].as<bool>();
+                entity.Rigidbody()->Dynamic = rigidbodyNode["Dynamic"].as<bool>();
+                entity.Rigidbody()->UseGravity = rigidbodyNode["UseGravity"].as<bool>();
+                entity.Rigidbody()->Mass = rigidbodyNode["Mass"].as<float>();
+                entity.Rigidbody()->Velocity = rigidbodyNode["Velocity"].as<glm::vec3>();
+            }
+
+            if (const auto colliderNode = entityNode["BoxCollider"])
+            {
+                entity.BoxCollider() = BoxColliderComponent {};
+                entity.BoxCollider()->HalfExtents = colliderNode["HalfExtents"].as<glm::vec3>();
+                entity.BoxCollider()->Offset = colliderNode["Offset"].as<glm::vec3>();
+                entity.BoxCollider()->IsTrigger = colliderNode["IsTrigger"].as<bool>();
+            }
+
+            if (const auto audioSourceNode = entityNode["AudioSource"])
+            {
+                entity.AudioSource() = AudioSourceComponent {};
+                entity.AudioSource()->Enabled = audioSourceNode["Enabled"].as<bool>();
+                entity.AudioSource()->PlayOnStart = audioSourceNode["PlayOnStart"].as<bool>();
+                entity.AudioSource()->Looping = audioSourceNode["Looping"].as<bool>();
+                entity.AudioSource()->Muted = audioSourceNode["Muted"].as<bool>();
+                entity.AudioSource()->Volume = audioSourceNode["Volume"].as<float>();
+                entity.AudioSource()->ClipPath = audioSourceNode["ClipPath"].as<std::string>();
+            }
+
+            if (const auto listenerNode = entityNode["AudioListener"])
+            {
+                entity.AudioListener() = AudioListenerComponent {};
+                entity.AudioListener()->Primary = listenerNode["Primary"].as<bool>();
+                entity.AudioListener()->MasterGain = listenerNode["MasterGain"].as<float>();
+            }
+
+            if (const auto nativeScriptNode = entityNode["NativeScript"])
+            {
+                entity.NativeScript() = NativeScriptComponent {};
+                entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
+                entity.NativeScript()->BehaviorName = nativeScriptNode["BehaviorName"].as<std::string>();
             }
         }
 

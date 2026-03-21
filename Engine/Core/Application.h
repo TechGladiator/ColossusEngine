@@ -4,6 +4,7 @@
 
 #include "Engine/Core/Base.h"
 #include "Engine/Core/LayerStack.h"
+#include "Engine/Core/ModuleRegistry.h"
 #include "Engine/Platform/Window.h"
 
 namespace Colossus
@@ -21,7 +22,7 @@ namespace Colossus
     {
     public:
         explicit Application(const ApplicationSpecification& specification);
-        virtual ~Application() = default;
+        virtual ~Application();
 
         // Starts the engine main loop and updates all registered layers.
         void Run();
@@ -36,6 +37,8 @@ namespace Colossus
         void PushOverlay(const std::shared_ptr<Layer>& overlay);
 
         Window& GetWindow() const { return *m_Window; }
+        ModuleRegistry& GetModuleRegistry() { return m_ModuleRegistry; }
+        const ModuleRegistry& GetModuleRegistry() const { return m_ModuleRegistry; }
 
         static Application& Get() { return *s_Instance; }
 
@@ -52,6 +55,7 @@ namespace Colossus
 
         inline static Application* s_Instance = nullptr;
 
+        ModuleRegistry m_ModuleRegistry;
         Scope<Window> m_Window;
         LayerStack m_LayerStack;
         bool m_Running = true;

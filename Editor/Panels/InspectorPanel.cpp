@@ -6,6 +6,9 @@
 #include <imgui.h>
 #include <glm/gtc/type_ptr.hpp>
 
+#include "Engine/Core/Application.h"
+#include "Engine/Scripting/ScriptingSystem.h"
+
 namespace Colossus::Editor
 {
     namespace
@@ -141,6 +144,83 @@ namespace Colossus::Editor
                 ImGui::DragFloat("Speed", &selectionContext.Spin()->Speed, 0.05f, -10.0f, 10.0f);
             }
 
+            if (selectionContext.Rigidbody().has_value() && ImGui::CollapsingHeader("Rigidbody", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::TextDisabled("Placeholder physics integration");
+                ImGui::Checkbox("Enabled", &selectionContext.Rigidbody()->Enabled);
+                ImGui::Checkbox("Dynamic", &selectionContext.Rigidbody()->Dynamic);
+                ImGui::Checkbox("Use Gravity", &selectionContext.Rigidbody()->UseGravity);
+                ImGui::DragFloat("Mass", &selectionContext.Rigidbody()->Mass, 0.05f, 0.01f, 100.0f);
+                DrawVec3Control("Velocity", selectionContext.Rigidbody()->Velocity);
+            }
+
+            if (selectionContext.BoxCollider().has_value() && ImGui::CollapsingHeader("Box Collider", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::TextDisabled("No collision solver yet");
+                DrawVec3Control("Half Extents", selectionContext.BoxCollider()->HalfExtents, 0.5f);
+                DrawVec3Control("Offset", selectionContext.BoxCollider()->Offset);
+                ImGui::Checkbox("Is Trigger", &selectionContext.BoxCollider()->IsTrigger);
+            }
+
+            if (selectionContext.AudioSource().has_value() && ImGui::CollapsingHeader("Audio Source", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::TextDisabled("Playback is simulated only in Phase 3");
+                ImGui::Checkbox("Enabled", &selectionContext.AudioSource()->Enabled);
+                ImGui::Checkbox("Play On Start", &selectionContext.AudioSource()->PlayOnStart);
+                ImGui::Checkbox("Looping", &selectionContext.AudioSource()->Looping);
+                ImGui::Checkbox("Muted", &selectionContext.AudioSource()->Muted);
+                ImGui::DragFloat("Volume", &selectionContext.AudioSource()->Volume, 0.01f, 0.0f, 1.0f);
+
+                char clipPathBuffer[256] {};
+                std::snprintf(clipPathBuffer, sizeof(clipPathBuffer), "%s", selectionContext.AudioSource()->ClipPath.c_str());
+                if (ImGui::InputText("Clip Path", clipPathBuffer, sizeof(clipPathBuffer)))
+                {
+                    selectionContext.AudioSource()->ClipPath = clipPathBuffer;
+                }
+
+                ImGui::Text("Simulated Playing: %s", selectionContext.AudioSource()->SimulatedPlaying ? "Yes" : "No");
+            }
+
+            if (selectionContext.AudioListener().has_value() && ImGui::CollapsingHeader("Audio Listener", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::Checkbox("Primary", &selectionContext.AudioListener()->Primary);
+                ImGui::DragFloat("Master Gain", &selectionContext.AudioListener()->MasterGain, 0.01f, 0.0f, 2.0f);
+            }
+
+            if (selectionContext.NativeScript().has_value() && ImGui::CollapsingHeader("Native Script", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::TextDisabled("Native C++ behavior registry");
+                ImGui::Checkbox("Enabled", &selectionContext.NativeScript()->Enabled);
+
+                char behaviorBuffer[128] {};
+                std::snprintf(behaviorBuffer, sizeof(behaviorBuffer), "%s", selectionContext.NativeScript()->BehaviorName.c_str());
+                if (ImGui::InputText("Behavior", behaviorBuffer, sizeof(behaviorBuffer)))
+                {
+                    selectionContext.NativeScript()->BehaviorName = behaviorBuffer;
+                }
+
+                if (const auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+                {
+                    const auto names = scripting->GetBehaviorNames();
+                    if (!names.empty() && ImGui::BeginCombo("Available Behaviors", selectionContext.NativeScript()->BehaviorName.empty() ? "<none>" : selectionContext.NativeScript()->BehaviorName.c_str()))
+                    {
+                        for (const auto& name : names)
+                        {
+                            const bool selected = selectionContext.NativeScript()->BehaviorName == name;
+                            if (ImGui::Selectable(name.c_str(), selected))
+                            {
+                                selectionContext.NativeScript()->BehaviorName = name;
+                            }
+                            if (selected)
+                            {
+                                ImGui::SetItemDefaultFocus();
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                }
+            }
+
             if (ImGui::Button("Add Camera"))
             {
                 selectionContext.Camera() = CameraComponent {};
@@ -159,6 +239,30 @@ namespace Colossus::Editor
             if (ImGui::Button("Add Spin"))
             {
                 selectionContext.Spin() = SpinComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Rigidbody"))
+            {
+                selectionContext.Rigidbody() = RigidbodyComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Collider"))
+            {
+                selectionContext.BoxCollider() = BoxColliderComponent {};
+            }
+            if (ImGui::Button("Add Audio Source"))
+            {
+                selectionContext.AudioSource() = AudioSourceComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Audio Listener"))
+            {
+                selectionContext.AudioListener() = AudioListenerComponent {};
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Add Native Script"))
+            {
+                selectionContext.NativeScript() = NativeScriptComponent {};
             }
         }
 

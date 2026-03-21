@@ -2,11 +2,14 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "Engine/Assets/AssetManager.h"
+#include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Layer.h"
+#include "Engine/Physics/PhysicsSystem.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scripting/ScriptingSystem.h"
 
 namespace Colossus
 {
@@ -41,6 +44,35 @@ namespace Colossus
                 cube.MeshRenderer() = MeshRendererComponent {};
                 cube.Transform().Translation = { 0.0f, 0.5f, 0.0f };
                 cube.Spin() = SpinComponent {};
+            }
+
+            if (auto* physics = Application::Get().GetModuleRegistry().Get<PhysicsSystem>())
+            {
+                physics->OnRuntimeStart(*m_Scene);
+            }
+            if (auto* audio = Application::Get().GetModuleRegistry().Get<AudioSystem>())
+            {
+                audio->OnRuntimeStart(*m_Scene);
+            }
+            if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+            {
+                scripting->OnRuntimeStart(*m_Scene);
+            }
+        }
+
+        void OnDetach() override
+        {
+            if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+            {
+                scripting->OnRuntimeStop(*m_Scene);
+            }
+            if (auto* audio = Application::Get().GetModuleRegistry().Get<AudioSystem>())
+            {
+                audio->OnRuntimeStop(*m_Scene);
+            }
+            if (auto* physics = Application::Get().GetModuleRegistry().Get<PhysicsSystem>())
+            {
+                physics->OnRuntimeStop(*m_Scene);
             }
         }
 

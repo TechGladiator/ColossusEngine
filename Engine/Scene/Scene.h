@@ -25,6 +25,11 @@ namespace Colossus
         std::optional<LightComponent> Light;
         std::optional<MeshRendererComponent> MeshRenderer;
         std::optional<SpinComponent> Spin;
+        std::optional<RigidbodyComponent> Rigidbody;
+        std::optional<BoxColliderComponent> BoxCollider;
+        std::optional<AudioSourceComponent> AudioSource;
+        std::optional<AudioListenerComponent> AudioListener;
+        std::optional<NativeScriptComponent> NativeScript;
     };
 
     // Lightweight scene graph/state container used by both editor and runtime.
@@ -51,7 +56,7 @@ namespace Colossus
         // Deep-copy helper for edit/play scene duplication.
         Ref<Scene> Copy() const;
 
-        // Runs lightweight runtime-only behavior components.
+        // Runs lightweight runtime-only behavior and subsystem simulation hooks.
         void OnUpdateRuntime(Timestep timestep);
 
         // Removes all entities and resets scene state.

@@ -2,14 +2,22 @@
 
 #include <GLFW/glfw3.h>
 
+#include "Engine/Audio/AudioSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Scripting/ScriptingSystem.h"
 
 namespace Colossus
 {
     Application::Application(const ApplicationSpecification& specification)
+        : m_ModuleRegistry(*this)
     {
         s_Instance = this;
         Log::Initialize();
+
+        m_ModuleRegistry.EmplaceModule<PhysicsSystem>();
+        m_ModuleRegistry.EmplaceModule<AudioSystem>();
+        m_ModuleRegistry.EmplaceModule<ScriptingSystem>();
 
         WindowSpecification windowSpec;
         windowSpec.Title = specification.Name;
@@ -18,6 +26,12 @@ namespace Colossus
 
         m_Window = Window::Create(windowSpec);
         m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
+        m_ModuleRegistry.InitializeAll();
+    }
+
+    Application::~Application()
+    {
+        m_ModuleRegistry.ShutdownAll();
     }
 
     void Application::Run()
@@ -32,6 +46,8 @@ namespace Colossus
 
             if (!m_Minimized)
             {
+                m_ModuleRegistry.UpdateAll(timestep);
+
                 for (const auto& layer : m_LayerStack)
                 {
                     layer->OnUpdate(timestep);

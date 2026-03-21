@@ -17,7 +17,10 @@
 
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Audio/AudioSystem.h"
 #include "Engine/Platform/Input.h"
+#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Scripting/ScriptingSystem.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 namespace Colossus
@@ -246,6 +249,20 @@ namespace Colossus
         }
 
         m_RuntimeScene = m_EditorScene->Copy();
+
+        if (auto* physics = Application::Get().GetModuleRegistry().Get<PhysicsSystem>())
+        {
+            physics->OnRuntimeStart(*m_RuntimeScene);
+        }
+        if (auto* audio = Application::Get().GetModuleRegistry().Get<AudioSystem>())
+        {
+            audio->OnRuntimeStart(*m_RuntimeScene);
+        }
+        if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+        {
+            scripting->OnRuntimeStart(*m_RuntimeScene);
+        }
+
         m_SceneState = SceneState::Play;
         m_SelectionContext = {};
         m_SceneHierarchyPanel.SetContext(m_RuntimeScene);
@@ -257,6 +274,22 @@ namespace Colossus
         if (m_SceneState == SceneState::Edit)
         {
             return;
+        }
+
+        if (m_RuntimeScene != nullptr)
+        {
+            if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+            {
+                scripting->OnRuntimeStop(*m_RuntimeScene);
+            }
+            if (auto* audio = Application::Get().GetModuleRegistry().Get<AudioSystem>())
+            {
+                audio->OnRuntimeStop(*m_RuntimeScene);
+            }
+            if (auto* physics = Application::Get().GetModuleRegistry().Get<PhysicsSystem>())
+            {
+                physics->OnRuntimeStop(*m_RuntimeScene);
+            }
         }
 
         m_RuntimeScene.reset();
@@ -287,6 +320,8 @@ namespace Colossus
         cube.MeshRenderer()->AlbedoColor = { 0.75f, 0.7f, 0.6f, 1.0f };
         cube.Spin() = SpinComponent {};
         cube.Spin()->Speed = 1.2f;
+        cube.Rigidbody() = RigidbodyComponent {};
+        cube.Rigidbody()->UseGravity = false;
 
         Entity importedMesh = m_EditorScene->CreateEntity("Imported Pyramid");
         importedMesh.MeshRenderer() = MeshRendererComponent {};
@@ -294,6 +329,17 @@ namespace Colossus
         importedMesh.MeshRenderer()->MeshAsset = m_AssetManager.GetHandleForPath("Models/PrototypePyramid.obj");
         importedMesh.MeshRenderer()->AlbedoTextureAsset = m_AssetManager.GetHandleForPath("Textures/Checkerboard.ppm");
         importedMesh.MeshRenderer()->AlbedoColor = { 0.9f, 0.9f, 0.95f, 1.0f };
+        importedMesh.NativeScript() = NativeScriptComponent {};
+        importedMesh.NativeScript()->BehaviorName = "HoverSpin";
+
+        Entity listener = m_EditorScene->CreateEntity("Audio Listener");
+        listener.AudioListener() = AudioListenerComponent {};
+
+        Entity source = m_EditorScene->CreateEntity("Ambient Source");
+        source.AudioSource() = AudioSourceComponent {};
+        source.AudioSource()->PlayOnStart = true;
+        source.AudioSource()->ClipPath = "Audio/placeholder.wav";
+        source.Transform().Translation = { -2.0f, 0.5f, 0.0f };
     }
 
     Ref<Scene> EditorLayer::GetActiveScene() const

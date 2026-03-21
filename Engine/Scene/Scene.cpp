@@ -2,6 +2,11 @@
 
 #include <algorithm>
 
+#include "Engine/Audio/AudioSystem.h"
+#include "Engine/Core/Application.h"
+#include "Engine/Physics/PhysicsSystem.h"
+#include "Engine/Scripting/ScriptingSystem.h"
+
 namespace Colossus
 {
     Entity::Entity(UUID uuid, Scene* scene)
@@ -42,6 +47,31 @@ namespace Colossus
     std::optional<SpinComponent>& Entity::Spin() const
     {
         return m_Scene->TryGetEntityData(m_UUID)->Spin;
+    }
+
+    std::optional<RigidbodyComponent>& Entity::Rigidbody() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->Rigidbody;
+    }
+
+    std::optional<BoxColliderComponent>& Entity::BoxCollider() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->BoxCollider;
+    }
+
+    std::optional<AudioSourceComponent>& Entity::AudioSource() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->AudioSource;
+    }
+
+    std::optional<AudioListenerComponent>& Entity::AudioListener() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->AudioListener;
+    }
+
+    std::optional<NativeScriptComponent>& Entity::NativeScript() const
+    {
+        return m_Scene->TryGetEntityData(m_UUID)->NativeScript;
     }
 
     Entity Scene::CreateEntity(const std::string& name)
@@ -86,6 +116,11 @@ namespace Colossus
         destination->Light = source->Light;
         destination->MeshRenderer = source->MeshRenderer;
         destination->Spin = source->Spin;
+        destination->Rigidbody = source->Rigidbody;
+        destination->BoxCollider = source->BoxCollider;
+        destination->AudioSource = source->AudioSource;
+        destination->AudioListener = source->AudioListener;
+        destination->NativeScript = source->NativeScript;
         return duplicate;
     }
 
@@ -142,6 +177,11 @@ namespace Colossus
 
     void Scene::OnUpdateRuntime(Timestep timestep)
     {
+        if (auto* physics = Application::Get().GetModuleRegistry().Get<PhysicsSystem>())
+        {
+            physics->Simulate(*this, timestep);
+        }
+
         for (const auto id : m_EntityOrder)
         {
             auto* data = TryGetEntityData(id);
@@ -152,6 +192,16 @@ namespace Colossus
 
             const glm::vec3 axis = glm::length(data->Spin->Axis) > 0.0f ? glm::normalize(data->Spin->Axis) : glm::vec3(0.0f, 1.0f, 0.0f);
             data->Transform.Rotation += axis * data->Spin->Speed * timestep.GetSeconds();
+        }
+
+        if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+        {
+            scripting->UpdateScene(*this, timestep);
+        }
+
+        if (auto* audio = Application::Get().GetModuleRegistry().Get<AudioSystem>())
+        {
+            audio->UpdateScene(*this, timestep);
         }
     }
 
