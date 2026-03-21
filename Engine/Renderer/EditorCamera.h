@@ -17,6 +17,7 @@ namespace Colossus
         void OnEvent(Event& event);
 
         void SetViewportSize(float width, float height);
+        void Focus(const glm::vec3& focalPoint, float distance);
 
         const glm::mat4& GetProjection() const { return m_Projection; }
         glm::mat4 GetViewMatrix() const;

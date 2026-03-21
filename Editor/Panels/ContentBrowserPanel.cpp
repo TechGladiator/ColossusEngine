@@ -1,12 +1,26 @@
 #include "Editor/Panels/ContentBrowserPanel.h"
 
 #include <algorithm>
+#include <cctype>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
 
 namespace Colossus::Editor
 {
+    namespace
+    {
+        std::string ToLower(std::string value)
+        {
+            std::transform(value.begin(), value.end(), value.begin(), [](unsigned char character)
+            {
+                return static_cast<char>(std::tolower(character));
+            });
+            return value;
+        }
+    }
+
     void ContentBrowserPanel::SetAssetRoot(const std::filesystem::path& assetRoot)
     {
         m_AssetRoot = assetRoot;
@@ -31,6 +45,10 @@ namespace Colossus::Editor
             }
         }
 
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputTextWithHint("##ContentFilter", "Filter assets", m_FilterBuffer, sizeof(m_FilterBuffer));
+
         ImGui::Separator();
         ImGui::TextUnformatted(m_CurrentDirectory.lexically_relative(m_AssetRoot).empty() ? "Assets" : m_CurrentDirectory.lexically_relative(m_AssetRoot).string().c_str());
 
@@ -50,9 +68,16 @@ namespace Colossus::Editor
             return left.path().filename().string() < right.path().filename().string();
         });
 
+        const std::string filter = ToLower(m_FilterBuffer);
         for (const auto& entry : entries)
         {
             const bool isDirectory = entry.is_directory();
+            const std::string fileName = entry.path().filename().string();
+            if (!filter.empty() && ToLower(fileName).find(filter) == std::string::npos)
+            {
+                continue;
+            }
+
             const std::string label = isDirectory ? "[Dir] " + entry.path().filename().string() : entry.path().filename().string();
             bool isSelected = false;
 
@@ -61,19 +86,20 @@ namespace Colossus::Editor
                 isSelected = selectedAsset == assetManager.GetHandleForPath(entry.path());
             }
 
-            if (ImGui::Selectable(label.c_str(), isSelected))
+            const bool activated = ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_AllowDoubleClick);
+            if (isDirectory)
             {
-                if (isDirectory)
+                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                 {
                     m_CurrentDirectory = entry.path();
                 }
-                else
+            }
+            else if (activated)
+            {
+                const UUID handle = assetManager.ImportAsset(entry.path());
+                if (handle.Value() != 0)
                 {
-                    const UUID handle = assetManager.ImportAsset(entry.path());
-                    if (handle.Value() != 0)
-                    {
-                        selectedAsset = handle;
-                    }
+                    selectedAsset = handle;
                 }
             }
         }
@@ -84,6 +110,7 @@ namespace Colossus::Editor
             {
                 ImGui::Separator();
                 ImGui::Text("Selected: %s", metadata->DisplayName.c_str());
+                ImGui::Text("Path: %s", metadata->FilePath.generic_string().c_str());
                 ImGui::Text("Type: %s", AssetManager::ToString(metadata->Type));
             }
         }

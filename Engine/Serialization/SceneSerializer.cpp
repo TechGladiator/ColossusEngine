@@ -220,110 +220,119 @@ namespace Colossus
             return false;
         }
 
-        const YAML::Node root = YAML::LoadFile(path.string());
-        const YAML::Node entities = root["Entities"];
-        if (!entities)
+        try
         {
-            return false;
+            const YAML::Node root = YAML::LoadFile(path.string());
+            const YAML::Node entities = root["Entities"];
+            if (!entities)
+            {
+                COLOSSUS_WARN("Scene file is missing an Entities list: " + path.string());
+                return false;
+            }
+
+            m_Scene->Clear();
+
+            for (const auto& entityNode : entities)
+            {
+                const UUID id(entityNode["Entity"].as<uint64_t>());
+                const std::string name = entityNode["Tag"].as<std::string>();
+                Entity entity = m_Scene->CreateEntityWithUUID(id, name);
+
+                auto& transform = entity.Transform();
+                const YAML::Node transformNode = entityNode["Transform"];
+                transform.Translation = transformNode["Translation"].as<glm::vec3>();
+                transform.Rotation = transformNode["Rotation"].as<glm::vec3>();
+                transform.Scale = transformNode["Scale"].as<glm::vec3>();
+
+                if (const auto cameraNode = entityNode["Camera"])
+                {
+                    entity.Camera() = CameraComponent {};
+                    entity.Camera()->Primary = cameraNode["Primary"].as<bool>();
+                    entity.Camera()->FieldOfView = cameraNode["FieldOfView"].as<float>();
+                    entity.Camera()->NearClip = cameraNode["NearClip"].as<float>();
+                    entity.Camera()->FarClip = cameraNode["FarClip"].as<float>();
+                }
+
+                if (const auto lightNode = entityNode["Light"])
+                {
+                    entity.Light() = LightComponent {};
+                    entity.Light()->Type = static_cast<LightType>(lightNode["Type"].as<int>());
+                    entity.Light()->Color = lightNode["Color"].as<glm::vec3>();
+                    entity.Light()->Intensity = lightNode["Intensity"].as<float>();
+                    entity.Light()->Direction = lightNode["Direction"].as<glm::vec3>();
+                    entity.Light()->Range = lightNode["Range"].as<float>();
+                }
+
+                if (const auto meshNode = entityNode["MeshRenderer"])
+                {
+                    entity.MeshRenderer() = MeshRendererComponent {};
+                    entity.MeshRenderer()->Primitive = static_cast<PrimitiveMesh>(meshNode["Primitive"].as<int>());
+                    if (meshNode["MeshAsset"])
+                    {
+                        entity.MeshRenderer()->MeshAsset = UUID(meshNode["MeshAsset"].as<uint64_t>());
+                    }
+                    if (meshNode["AlbedoTextureAsset"])
+                    {
+                        entity.MeshRenderer()->AlbedoTextureAsset = UUID(meshNode["AlbedoTextureAsset"].as<uint64_t>());
+                    }
+                    entity.MeshRenderer()->AlbedoColor = meshNode["AlbedoColor"].as<glm::vec4>();
+                }
+
+                if (const auto spinNode = entityNode["Spin"])
+                {
+                    entity.Spin() = SpinComponent {};
+                    entity.Spin()->Axis = spinNode["Axis"].as<glm::vec3>();
+                    entity.Spin()->Speed = spinNode["Speed"].as<float>();
+                }
+
+                if (const auto rigidbodyNode = entityNode["Rigidbody"])
+                {
+                    entity.Rigidbody() = RigidbodyComponent {};
+                    entity.Rigidbody()->Enabled = rigidbodyNode["Enabled"].as<bool>();
+                    entity.Rigidbody()->Dynamic = rigidbodyNode["Dynamic"].as<bool>();
+                    entity.Rigidbody()->UseGravity = rigidbodyNode["UseGravity"].as<bool>();
+                    entity.Rigidbody()->Mass = rigidbodyNode["Mass"].as<float>();
+                    entity.Rigidbody()->Velocity = rigidbodyNode["Velocity"].as<glm::vec3>();
+                }
+
+                if (const auto colliderNode = entityNode["BoxCollider"])
+                {
+                    entity.BoxCollider() = BoxColliderComponent {};
+                    entity.BoxCollider()->HalfExtents = colliderNode["HalfExtents"].as<glm::vec3>();
+                    entity.BoxCollider()->Offset = colliderNode["Offset"].as<glm::vec3>();
+                    entity.BoxCollider()->IsTrigger = colliderNode["IsTrigger"].as<bool>();
+                }
+
+                if (const auto audioSourceNode = entityNode["AudioSource"])
+                {
+                    entity.AudioSource() = AudioSourceComponent {};
+                    entity.AudioSource()->Enabled = audioSourceNode["Enabled"].as<bool>();
+                    entity.AudioSource()->PlayOnStart = audioSourceNode["PlayOnStart"].as<bool>();
+                    entity.AudioSource()->Looping = audioSourceNode["Looping"].as<bool>();
+                    entity.AudioSource()->Muted = audioSourceNode["Muted"].as<bool>();
+                    entity.AudioSource()->Volume = audioSourceNode["Volume"].as<float>();
+                    entity.AudioSource()->ClipPath = audioSourceNode["ClipPath"].as<std::string>();
+                }
+
+                if (const auto listenerNode = entityNode["AudioListener"])
+                {
+                    entity.AudioListener() = AudioListenerComponent {};
+                    entity.AudioListener()->Primary = listenerNode["Primary"].as<bool>();
+                    entity.AudioListener()->MasterGain = listenerNode["MasterGain"].as<float>();
+                }
+
+                if (const auto nativeScriptNode = entityNode["NativeScript"])
+                {
+                    entity.NativeScript() = NativeScriptComponent {};
+                    entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
+                    entity.NativeScript()->BehaviorName = nativeScriptNode["BehaviorName"].as<std::string>();
+                }
+            }
         }
-
-        m_Scene->Clear();
-
-        for (const auto& entityNode : entities)
+        catch (const YAML::Exception& exception)
         {
-            const UUID id(entityNode["Entity"].as<uint64_t>());
-            const std::string name = entityNode["Tag"].as<std::string>();
-            Entity entity = m_Scene->CreateEntityWithUUID(id, name);
-
-            auto& transform = entity.Transform();
-            const YAML::Node transformNode = entityNode["Transform"];
-            transform.Translation = transformNode["Translation"].as<glm::vec3>();
-            transform.Rotation = transformNode["Rotation"].as<glm::vec3>();
-            transform.Scale = transformNode["Scale"].as<glm::vec3>();
-
-            if (const auto cameraNode = entityNode["Camera"])
-            {
-                entity.Camera() = CameraComponent {};
-                entity.Camera()->Primary = cameraNode["Primary"].as<bool>();
-                entity.Camera()->FieldOfView = cameraNode["FieldOfView"].as<float>();
-                entity.Camera()->NearClip = cameraNode["NearClip"].as<float>();
-                entity.Camera()->FarClip = cameraNode["FarClip"].as<float>();
-            }
-
-            if (const auto lightNode = entityNode["Light"])
-            {
-                entity.Light() = LightComponent {};
-                entity.Light()->Type = static_cast<LightType>(lightNode["Type"].as<int>());
-                entity.Light()->Color = lightNode["Color"].as<glm::vec3>();
-                entity.Light()->Intensity = lightNode["Intensity"].as<float>();
-                entity.Light()->Direction = lightNode["Direction"].as<glm::vec3>();
-                entity.Light()->Range = lightNode["Range"].as<float>();
-            }
-
-            if (const auto meshNode = entityNode["MeshRenderer"])
-            {
-                entity.MeshRenderer() = MeshRendererComponent {};
-                entity.MeshRenderer()->Primitive = static_cast<PrimitiveMesh>(meshNode["Primitive"].as<int>());
-                if (meshNode["MeshAsset"])
-                {
-                    entity.MeshRenderer()->MeshAsset = UUID(meshNode["MeshAsset"].as<uint64_t>());
-                }
-                if (meshNode["AlbedoTextureAsset"])
-                {
-                    entity.MeshRenderer()->AlbedoTextureAsset = UUID(meshNode["AlbedoTextureAsset"].as<uint64_t>());
-                }
-                entity.MeshRenderer()->AlbedoColor = meshNode["AlbedoColor"].as<glm::vec4>();
-            }
-
-            if (const auto spinNode = entityNode["Spin"])
-            {
-                entity.Spin() = SpinComponent {};
-                entity.Spin()->Axis = spinNode["Axis"].as<glm::vec3>();
-                entity.Spin()->Speed = spinNode["Speed"].as<float>();
-            }
-
-            if (const auto rigidbodyNode = entityNode["Rigidbody"])
-            {
-                entity.Rigidbody() = RigidbodyComponent {};
-                entity.Rigidbody()->Enabled = rigidbodyNode["Enabled"].as<bool>();
-                entity.Rigidbody()->Dynamic = rigidbodyNode["Dynamic"].as<bool>();
-                entity.Rigidbody()->UseGravity = rigidbodyNode["UseGravity"].as<bool>();
-                entity.Rigidbody()->Mass = rigidbodyNode["Mass"].as<float>();
-                entity.Rigidbody()->Velocity = rigidbodyNode["Velocity"].as<glm::vec3>();
-            }
-
-            if (const auto colliderNode = entityNode["BoxCollider"])
-            {
-                entity.BoxCollider() = BoxColliderComponent {};
-                entity.BoxCollider()->HalfExtents = colliderNode["HalfExtents"].as<glm::vec3>();
-                entity.BoxCollider()->Offset = colliderNode["Offset"].as<glm::vec3>();
-                entity.BoxCollider()->IsTrigger = colliderNode["IsTrigger"].as<bool>();
-            }
-
-            if (const auto audioSourceNode = entityNode["AudioSource"])
-            {
-                entity.AudioSource() = AudioSourceComponent {};
-                entity.AudioSource()->Enabled = audioSourceNode["Enabled"].as<bool>();
-                entity.AudioSource()->PlayOnStart = audioSourceNode["PlayOnStart"].as<bool>();
-                entity.AudioSource()->Looping = audioSourceNode["Looping"].as<bool>();
-                entity.AudioSource()->Muted = audioSourceNode["Muted"].as<bool>();
-                entity.AudioSource()->Volume = audioSourceNode["Volume"].as<float>();
-                entity.AudioSource()->ClipPath = audioSourceNode["ClipPath"].as<std::string>();
-            }
-
-            if (const auto listenerNode = entityNode["AudioListener"])
-            {
-                entity.AudioListener() = AudioListenerComponent {};
-                entity.AudioListener()->Primary = listenerNode["Primary"].as<bool>();
-                entity.AudioListener()->MasterGain = listenerNode["MasterGain"].as<float>();
-            }
-
-            if (const auto nativeScriptNode = entityNode["NativeScript"])
-            {
-                entity.NativeScript() = NativeScriptComponent {};
-                entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
-                entity.NativeScript()->BehaviorName = nativeScriptNode["BehaviorName"].as<std::string>();
-            }
+            COLOSSUS_ERROR("Failed to deserialize scene '" + path.string() + "': " + exception.what());
+            return false;
         }
 
         return true;

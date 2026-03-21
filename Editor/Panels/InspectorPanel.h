@@ -9,6 +9,6 @@ namespace Colossus::Editor
     class InspectorPanel
     {
     public:
-        void OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset);
+        bool OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset, bool allowEditing);
     };
 }

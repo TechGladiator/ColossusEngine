@@ -1,7 +1,7 @@
 #include "Editor/Panels/InspectorPanel.h"
 
 #include <cstdio>
-#include <cstring>
+#include <string>
 
 #include <imgui.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -13,8 +13,10 @@ namespace Colossus::Editor
 {
     namespace
     {
-        void DrawVec3Control(const char* label, glm::vec3& values, float resetValue = 0.0f)
+        bool DrawVec3Control(const char* label, glm::vec3& values, float resetValue = 0.0f)
         {
+            bool modified = false;
+
             ImGui::PushID(label);
             ImGui::Columns(2);
             ImGui::SetColumnWidth(0, 100.0f);
@@ -28,10 +30,14 @@ namespace Colossus::Editor
                 if (ImGui::Button(axisLabel, ImVec2 { 24.0f, 0.0f }))
                 {
                     value = resetValue;
+                    modified = true;
                 }
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(70.0f);
-                ImGui::DragFloat(("##" + std::string(axisLabel)).c_str(), &value, 0.05f);
+                if (ImGui::DragFloat(("##" + std::string(axisLabel)).c_str(), &value, 0.05f))
+                {
+                    modified = true;
+                }
                 ImGui::SameLine();
             };
 
@@ -40,61 +46,113 @@ namespace Colossus::Editor
             if (ImGui::Button("Z", ImVec2 { 24.0f, 0.0f }))
             {
                 values.z = resetValue;
+                modified = true;
             }
             ImGui::SameLine();
             ImGui::SetNextItemWidth(70.0f);
-            ImGui::DragFloat("##Z", &values.z, 0.05f);
+            if (ImGui::DragFloat("##Z", &values.z, 0.05f))
+            {
+                modified = true;
+            }
 
             ImGui::PopStyleVar();
             ImGui::Columns(1);
             ImGui::PopID();
+
+            return modified;
+        }
+
+        bool DrawComponentHeader(const char* label, bool allowEditing, bool& removeRequested)
+        {
+            ImGui::PushID(label);
+            const bool open = ImGui::CollapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen);
+
+            if (allowEditing && ImGui::BeginPopupContextItem("ComponentSettings"))
+            {
+                if (ImGui::MenuItem("Remove Component"))
+                {
+                    removeRequested = true;
+                }
+                ImGui::EndPopup();
+            }
+
+            ImGui::PopID();
+            return open;
         }
     }
 
-    void InspectorPanel::OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset)
+    bool InspectorPanel::OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset, bool allowEditing)
     {
+        bool modified = false;
         ImGui::Begin("Inspector");
 
         if (selectionContext)
         {
+            if (!allowEditing)
+            {
+                ImGui::TextDisabled("Edit mode is required for scene changes.");
+            }
+
+            ImGui::BeginDisabled(!allowEditing);
+
             char buffer[256] {};
             std::snprintf(buffer, sizeof(buffer), "%s", selectionContext.Tag().Tag.c_str());
             if (ImGui::InputText("Tag", buffer, sizeof(buffer)))
             {
                 selectionContext.Tag().Tag = buffer;
+                modified = true;
             }
 
             if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
             {
-                DrawVec3Control("Translation", selectionContext.Transform().Translation);
+                modified |= DrawVec3Control("Translation", selectionContext.Transform().Translation);
 
                 glm::vec3 rotationDegrees = glm::degrees(selectionContext.Transform().Rotation);
-                DrawVec3Control("Rotation", rotationDegrees);
-                selectionContext.Transform().Rotation = glm::radians(rotationDegrees);
+                if (DrawVec3Control("Rotation", rotationDegrees))
+                {
+                    selectionContext.Transform().Rotation = glm::radians(rotationDegrees);
+                    modified = true;
+                }
 
-                DrawVec3Control("Scale", selectionContext.Transform().Scale, 1.0f);
+                modified |= DrawVec3Control("Scale", selectionContext.Transform().Scale, 1.0f);
             }
 
-            if (selectionContext.Camera().has_value() && ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+            bool removeComponent = false;
+            if (selectionContext.Camera().has_value() && DrawComponentHeader("Camera", allowEditing, removeComponent))
             {
-                ImGui::Checkbox("Primary", &selectionContext.Camera()->Primary);
-                ImGui::DragFloat("Field Of View", &selectionContext.Camera()->FieldOfView, 0.25f, 10.0f, 120.0f);
-                ImGui::DragFloat("Near Clip", &selectionContext.Camera()->NearClip, 0.01f, 0.01f, 10.0f);
-                ImGui::DragFloat("Far Clip", &selectionContext.Camera()->FarClip, 1.0f, 10.0f, 5000.0f);
+                modified |= ImGui::Checkbox("Primary", &selectionContext.Camera()->Primary);
+                modified |= ImGui::DragFloat("Field Of View", &selectionContext.Camera()->FieldOfView, 0.25f, 10.0f, 120.0f);
+                modified |= ImGui::DragFloat("Near Clip", &selectionContext.Camera()->NearClip, 0.01f, 0.01f, 10.0f);
+                modified |= ImGui::DragFloat("Far Clip", &selectionContext.Camera()->FarClip, 1.0f, 10.0f, 5000.0f);
+            }
+            if (removeComponent)
+            {
+                selectionContext.Camera().reset();
+                modified = true;
             }
 
-            if (selectionContext.Light().has_value() && ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.Light().has_value() && DrawComponentHeader("Light", allowEditing, removeComponent))
             {
                 int lightType = static_cast<int>(selectionContext.Light()->Type);
-                ImGui::Combo("Type", &lightType, "Directional\0Point\0");
-                selectionContext.Light()->Type = static_cast<LightType>(lightType);
-                ImGui::ColorEdit3("Color", glm::value_ptr(selectionContext.Light()->Color));
-                ImGui::DragFloat("Intensity", &selectionContext.Light()->Intensity, 0.05f, 0.0f, 10.0f);
-                DrawVec3Control("Direction", selectionContext.Light()->Direction);
-                ImGui::DragFloat("Range", &selectionContext.Light()->Range, 0.1f, 0.1f, 100.0f);
+                if (ImGui::Combo("Type", &lightType, "Directional\0Point\0"))
+                {
+                    selectionContext.Light()->Type = static_cast<LightType>(lightType);
+                    modified = true;
+                }
+                modified |= ImGui::ColorEdit3("Color", glm::value_ptr(selectionContext.Light()->Color));
+                modified |= ImGui::DragFloat("Intensity", &selectionContext.Light()->Intensity, 0.05f, 0.0f, 10.0f);
+                modified |= DrawVec3Control("Direction", selectionContext.Light()->Direction);
+                modified |= ImGui::DragFloat("Range", &selectionContext.Light()->Range, 0.1f, 0.1f, 100.0f);
+            }
+            if (removeComponent)
+            {
+                selectionContext.Light().reset();
+                modified = true;
             }
 
-            if (selectionContext.MeshRenderer().has_value() && ImGui::CollapsingHeader("Mesh Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.MeshRenderer().has_value() && DrawComponentHeader("Mesh Renderer", allowEditing, removeComponent))
             {
                 const AssetMetadata* meshMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->MeshAsset);
                 const AssetMetadata* textureMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->AlbedoTextureAsset);
@@ -106,6 +164,7 @@ namespace Colossus::Editor
                     if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Mesh && ImGui::Button("Assign Selected Mesh"))
                     {
                         selectionContext.MeshRenderer()->MeshAsset = selectedAsset;
+                        modified = true;
                     }
                     if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Mesh)
                     {
@@ -115,6 +174,7 @@ namespace Colossus::Editor
                 if (ImGui::Button("Clear Mesh Asset"))
                 {
                     selectionContext.MeshRenderer()->MeshAsset = {};
+                    modified = true;
                 }
 
                 ImGui::Text("Albedo Texture: %s", textureMetadata != nullptr ? textureMetadata->DisplayName.c_str() : "Checkerboard");
@@ -124,6 +184,7 @@ namespace Colossus::Editor
                     if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Texture && ImGui::Button("Assign Selected Texture"))
                     {
                         selectionContext.MeshRenderer()->AlbedoTextureAsset = selectedAsset;
+                        modified = true;
                     }
                     if (selectedMetadata != nullptr && selectedMetadata->Type == AssetType::Texture)
                     {
@@ -133,70 +194,109 @@ namespace Colossus::Editor
                 if (ImGui::Button("Clear Texture Asset"))
                 {
                     selectionContext.MeshRenderer()->AlbedoTextureAsset = {};
+                    modified = true;
                 }
 
-                ImGui::ColorEdit4("Albedo", glm::value_ptr(selectionContext.MeshRenderer()->AlbedoColor));
+                modified |= ImGui::ColorEdit4("Albedo", glm::value_ptr(selectionContext.MeshRenderer()->AlbedoColor));
             }
-
-            if (selectionContext.Spin().has_value() && ImGui::CollapsingHeader("Spin", ImGuiTreeNodeFlags_DefaultOpen))
+            if (removeComponent)
             {
-                DrawVec3Control("Axis", selectionContext.Spin()->Axis);
-                ImGui::DragFloat("Speed", &selectionContext.Spin()->Speed, 0.05f, -10.0f, 10.0f);
+                selectionContext.MeshRenderer().reset();
+                modified = true;
             }
 
-            if (selectionContext.Rigidbody().has_value() && ImGui::CollapsingHeader("Rigidbody", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.Spin().has_value() && DrawComponentHeader("Spin", allowEditing, removeComponent))
+            {
+                modified |= DrawVec3Control("Axis", selectionContext.Spin()->Axis);
+                modified |= ImGui::DragFloat("Speed", &selectionContext.Spin()->Speed, 0.05f, -10.0f, 10.0f);
+            }
+            if (removeComponent)
+            {
+                selectionContext.Spin().reset();
+                modified = true;
+            }
+
+            removeComponent = false;
+            if (selectionContext.Rigidbody().has_value() && DrawComponentHeader("Rigidbody", allowEditing, removeComponent))
             {
                 ImGui::TextDisabled("Placeholder physics integration");
-                ImGui::Checkbox("Enabled", &selectionContext.Rigidbody()->Enabled);
-                ImGui::Checkbox("Dynamic", &selectionContext.Rigidbody()->Dynamic);
-                ImGui::Checkbox("Use Gravity", &selectionContext.Rigidbody()->UseGravity);
-                ImGui::DragFloat("Mass", &selectionContext.Rigidbody()->Mass, 0.05f, 0.01f, 100.0f);
-                DrawVec3Control("Velocity", selectionContext.Rigidbody()->Velocity);
+                modified |= ImGui::Checkbox("Enabled", &selectionContext.Rigidbody()->Enabled);
+                modified |= ImGui::Checkbox("Dynamic", &selectionContext.Rigidbody()->Dynamic);
+                modified |= ImGui::Checkbox("Use Gravity", &selectionContext.Rigidbody()->UseGravity);
+                modified |= ImGui::DragFloat("Mass", &selectionContext.Rigidbody()->Mass, 0.05f, 0.01f, 100.0f);
+                modified |= DrawVec3Control("Velocity", selectionContext.Rigidbody()->Velocity);
+            }
+            if (removeComponent)
+            {
+                selectionContext.Rigidbody().reset();
+                modified = true;
             }
 
-            if (selectionContext.BoxCollider().has_value() && ImGui::CollapsingHeader("Box Collider", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.BoxCollider().has_value() && DrawComponentHeader("Box Collider", allowEditing, removeComponent))
             {
                 ImGui::TextDisabled("No collision solver yet");
-                DrawVec3Control("Half Extents", selectionContext.BoxCollider()->HalfExtents, 0.5f);
-                DrawVec3Control("Offset", selectionContext.BoxCollider()->Offset);
-                ImGui::Checkbox("Is Trigger", &selectionContext.BoxCollider()->IsTrigger);
+                modified |= DrawVec3Control("Half Extents", selectionContext.BoxCollider()->HalfExtents, 0.5f);
+                modified |= DrawVec3Control("Offset", selectionContext.BoxCollider()->Offset);
+                modified |= ImGui::Checkbox("Is Trigger", &selectionContext.BoxCollider()->IsTrigger);
+            }
+            if (removeComponent)
+            {
+                selectionContext.BoxCollider().reset();
+                modified = true;
             }
 
-            if (selectionContext.AudioSource().has_value() && ImGui::CollapsingHeader("Audio Source", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.AudioSource().has_value() && DrawComponentHeader("Audio Source", allowEditing, removeComponent))
             {
                 ImGui::TextDisabled("Playback is simulated only in Phase 3");
-                ImGui::Checkbox("Enabled", &selectionContext.AudioSource()->Enabled);
-                ImGui::Checkbox("Play On Start", &selectionContext.AudioSource()->PlayOnStart);
-                ImGui::Checkbox("Looping", &selectionContext.AudioSource()->Looping);
-                ImGui::Checkbox("Muted", &selectionContext.AudioSource()->Muted);
-                ImGui::DragFloat("Volume", &selectionContext.AudioSource()->Volume, 0.01f, 0.0f, 1.0f);
+                modified |= ImGui::Checkbox("Enabled", &selectionContext.AudioSource()->Enabled);
+                modified |= ImGui::Checkbox("Play On Start", &selectionContext.AudioSource()->PlayOnStart);
+                modified |= ImGui::Checkbox("Looping", &selectionContext.AudioSource()->Looping);
+                modified |= ImGui::Checkbox("Muted", &selectionContext.AudioSource()->Muted);
+                modified |= ImGui::DragFloat("Volume", &selectionContext.AudioSource()->Volume, 0.01f, 0.0f, 1.0f);
 
                 char clipPathBuffer[256] {};
                 std::snprintf(clipPathBuffer, sizeof(clipPathBuffer), "%s", selectionContext.AudioSource()->ClipPath.c_str());
                 if (ImGui::InputText("Clip Path", clipPathBuffer, sizeof(clipPathBuffer)))
                 {
                     selectionContext.AudioSource()->ClipPath = clipPathBuffer;
+                    modified = true;
                 }
 
                 ImGui::Text("Simulated Playing: %s", selectionContext.AudioSource()->SimulatedPlaying ? "Yes" : "No");
             }
-
-            if (selectionContext.AudioListener().has_value() && ImGui::CollapsingHeader("Audio Listener", ImGuiTreeNodeFlags_DefaultOpen))
+            if (removeComponent)
             {
-                ImGui::Checkbox("Primary", &selectionContext.AudioListener()->Primary);
-                ImGui::DragFloat("Master Gain", &selectionContext.AudioListener()->MasterGain, 0.01f, 0.0f, 2.0f);
+                selectionContext.AudioSource().reset();
+                modified = true;
             }
 
-            if (selectionContext.NativeScript().has_value() && ImGui::CollapsingHeader("Native Script", ImGuiTreeNodeFlags_DefaultOpen))
+            removeComponent = false;
+            if (selectionContext.AudioListener().has_value() && DrawComponentHeader("Audio Listener", allowEditing, removeComponent))
+            {
+                modified |= ImGui::Checkbox("Primary", &selectionContext.AudioListener()->Primary);
+                modified |= ImGui::DragFloat("Master Gain", &selectionContext.AudioListener()->MasterGain, 0.01f, 0.0f, 2.0f);
+            }
+            if (removeComponent)
+            {
+                selectionContext.AudioListener().reset();
+                modified = true;
+            }
+
+            removeComponent = false;
+            if (selectionContext.NativeScript().has_value() && DrawComponentHeader("Native Script", allowEditing, removeComponent))
             {
                 ImGui::TextDisabled("Native C++ behavior registry");
-                ImGui::Checkbox("Enabled", &selectionContext.NativeScript()->Enabled);
+                modified |= ImGui::Checkbox("Enabled", &selectionContext.NativeScript()->Enabled);
 
                 char behaviorBuffer[128] {};
                 std::snprintf(behaviorBuffer, sizeof(behaviorBuffer), "%s", selectionContext.NativeScript()->BehaviorName.c_str());
                 if (ImGui::InputText("Behavior", behaviorBuffer, sizeof(behaviorBuffer)))
                 {
                     selectionContext.NativeScript()->BehaviorName = behaviorBuffer;
+                    modified = true;
                 }
 
                 if (const auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
@@ -210,6 +310,7 @@ namespace Colossus::Editor
                             if (ImGui::Selectable(name.c_str(), selected))
                             {
                                 selectionContext.NativeScript()->BehaviorName = name;
+                                modified = true;
                             }
                             if (selected)
                             {
@@ -220,52 +321,71 @@ namespace Colossus::Editor
                     }
                 }
             }
+            if (removeComponent)
+            {
+                selectionContext.NativeScript().reset();
+                modified = true;
+            }
 
-            if (ImGui::Button("Add Camera"))
+            if (ImGui::Button("Add Component"))
             {
-                selectionContext.Camera() = CameraComponent {};
+                ImGui::OpenPopup("AddComponentPopup");
             }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Light"))
+
+            if (ImGui::BeginPopup("AddComponentPopup"))
             {
-                selectionContext.Light() = LightComponent {};
+                if (!selectionContext.Camera().has_value() && ImGui::MenuItem("Camera"))
+                {
+                    selectionContext.Camera() = CameraComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.Light().has_value() && ImGui::MenuItem("Light"))
+                {
+                    selectionContext.Light() = LightComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.MeshRenderer().has_value() && ImGui::MenuItem("Mesh Renderer"))
+                {
+                    selectionContext.MeshRenderer() = MeshRendererComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.Spin().has_value() && ImGui::MenuItem("Spin"))
+                {
+                    selectionContext.Spin() = SpinComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.Rigidbody().has_value() && ImGui::MenuItem("Rigidbody"))
+                {
+                    selectionContext.Rigidbody() = RigidbodyComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.BoxCollider().has_value() && ImGui::MenuItem("Box Collider"))
+                {
+                    selectionContext.BoxCollider() = BoxColliderComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.AudioSource().has_value() && ImGui::MenuItem("Audio Source"))
+                {
+                    selectionContext.AudioSource() = AudioSourceComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.AudioListener().has_value() && ImGui::MenuItem("Audio Listener"))
+                {
+                    selectionContext.AudioListener() = AudioListenerComponent {};
+                    modified = true;
+                }
+                if (!selectionContext.NativeScript().has_value() && ImGui::MenuItem("Native Script"))
+                {
+                    selectionContext.NativeScript() = NativeScriptComponent {};
+                    modified = true;
+                }
+                ImGui::EndPopup();
             }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Mesh"))
-            {
-                selectionContext.MeshRenderer() = MeshRendererComponent {};
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Spin"))
-            {
-                selectionContext.Spin() = SpinComponent {};
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Rigidbody"))
-            {
-                selectionContext.Rigidbody() = RigidbodyComponent {};
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Collider"))
-            {
-                selectionContext.BoxCollider() = BoxColliderComponent {};
-            }
-            if (ImGui::Button("Add Audio Source"))
-            {
-                selectionContext.AudioSource() = AudioSourceComponent {};
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Audio Listener"))
-            {
-                selectionContext.AudioListener() = AudioListenerComponent {};
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Add Native Script"))
-            {
-                selectionContext.NativeScript() = NativeScriptComponent {};
-            }
+
+            ImGui::EndDisabled();
         }
 
         ImGui::End();
+        return modified;
     }
 }

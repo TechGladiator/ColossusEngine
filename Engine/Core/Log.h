@@ -28,6 +28,7 @@ namespace Colossus
     public:
         static void Initialize();
         static void Write(LogLevel level, const std::string& message);
+        static void Clear();
         static std::vector<LogEntry> GetEntries();
 
     private:

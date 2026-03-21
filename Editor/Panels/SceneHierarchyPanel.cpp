@@ -1,27 +1,53 @@
 #include "Editor/Panels/SceneHierarchyPanel.h"
 
+#include <algorithm>
+#include <cctype>
+#include <string>
+
 #include <imgui.h>
 
 namespace Colossus::Editor
 {
+    namespace
+    {
+        std::string ToLower(std::string value)
+        {
+            std::transform(value.begin(), value.end(), value.begin(), [](unsigned char character)
+            {
+                return static_cast<char>(std::tolower(character));
+            });
+            return value;
+        }
+    }
+
     void SceneHierarchyPanel::SetContext(const Ref<Scene>& scene)
     {
         m_Context = scene;
     }
 
-    void SceneHierarchyPanel::OnImGuiRender(Entity& selectionContext)
+    SceneHierarchyResult SceneHierarchyPanel::OnImGuiRender(Entity& selectionContext, bool allowEditing)
     {
+        SceneHierarchyResult result;
         ImGui::Begin("Scene Hierarchy");
 
         if (m_Context)
         {
+            ImGui::InputTextWithHint("##HierarchyFilter", "Filter entities", m_FilterBuffer, sizeof(m_FilterBuffer));
+            ImGui::Separator();
+
             Entity entityToDuplicate;
             Entity entityToDelete;
+            const std::string filter = ToLower(m_FilterBuffer);
 
             for (const UUID id : m_Context->GetEntityOrder())
             {
                 Entity entity = m_Context->GetEntity(id);
                 if (!entity)
+                {
+                    continue;
+                }
+
+                if (!filter.empty() && ToLower(entity.Tag().Tag).find(filter) == std::string::npos)
                 {
                     continue;
                 }
@@ -39,7 +65,7 @@ namespace Colossus::Editor
                 }
 
                 bool deleteEntity = false;
-                if (ImGui::BeginPopupContextItem())
+                if (allowEditing && ImGui::BeginPopupContextItem())
                 {
                     if (ImGui::MenuItem("Duplicate"))
                     {
@@ -67,6 +93,7 @@ namespace Colossus::Editor
             if (entityToDuplicate)
             {
                 selectionContext = m_Context->DuplicateEntity(entityToDuplicate);
+                result.SceneModified = true;
             }
 
             if (entityToDelete)
@@ -76,6 +103,7 @@ namespace Colossus::Editor
                 {
                     selectionContext = {};
                 }
+                result.SceneModified = true;
             }
 
             if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered())
@@ -83,31 +111,36 @@ namespace Colossus::Editor
                 selectionContext = {};
             }
 
-            if (ImGui::BeginPopupContextWindow("SceneHierarchyCreate", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+            if (allowEditing && ImGui::BeginPopupContextWindow("SceneHierarchyCreate", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
             {
                 if (ImGui::MenuItem("Create Empty Entity"))
                 {
                     selectionContext = m_Context->CreateEntity("Empty Entity");
+                    result.SceneModified = true;
                 }
                 if (ImGui::MenuItem("Create Cube"))
                 {
                     selectionContext = m_Context->CreateEntity("Cube");
                     selectionContext.MeshRenderer() = MeshRendererComponent {};
+                    result.SceneModified = true;
                 }
                 if (ImGui::MenuItem("Create Camera"))
                 {
                     selectionContext = m_Context->CreateEntity("Camera");
                     selectionContext.Camera() = CameraComponent {};
+                    result.SceneModified = true;
                 }
                 if (ImGui::MenuItem("Create Directional Light"))
                 {
                     selectionContext = m_Context->CreateEntity("Directional Light");
                     selectionContext.Light() = LightComponent {};
+                    result.SceneModified = true;
                 }
                 ImGui::EndPopup();
             }
         }
 
         ImGui::End();
+        return result;
     }
 }

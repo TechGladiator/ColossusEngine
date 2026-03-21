@@ -16,5 +16,6 @@ namespace Colossus::Editor
     private:
         std::filesystem::path m_AssetRoot;
         std::filesystem::path m_CurrentDirectory;
+        char m_FilterBuffer[128] {};
     };
 }

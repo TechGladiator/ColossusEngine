@@ -9,6 +9,7 @@
 #include "Editor/Panels/ViewportPanel.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/Layer.h"
+#include "Engine/Core/Log.h"
 #include "Engine/Renderer/EditorCamera.h"
 #include "Engine/Renderer/Framebuffer.h"
 #include "Engine/Renderer/SceneRenderer.h"
@@ -28,6 +29,13 @@ namespace Colossus
         void OnEvent(Event& event) override;
 
     private:
+        enum class PendingSceneAction
+        {
+            None = 0,
+            New,
+            Open
+        };
+
         // Controls whether the editor is authoring data or simulating runtime behavior.
         enum class SceneState
         {
@@ -37,18 +45,31 @@ namespace Colossus
 
         bool OnKeyPressed(KeyPressedEvent& event);
 
+        void RequestNewScene();
+        void RequestOpenScene(const std::filesystem::path& path);
         void NewScene();
-        void OpenScene(const std::filesystem::path& path);
-        void SaveScene(const std::filesystem::path& path);
+        bool OpenScene(const std::filesystem::path& path);
+        bool SaveScene(const std::filesystem::path& path);
         void OnScenePlay();
         void OnSceneStop();
         void CreateDefaultScene();
+        Entity CreateEntity(const std::string& name);
+        Entity CreateCubeEntity(const std::string& name = "Cube");
+        Entity CreateCameraEntity(const std::string& name = "Camera");
+        Entity CreateDirectionalLightEntity(const std::string& name = "Directional Light");
+        bool DuplicateSelectedEntity();
+        bool DeleteSelectedEntity();
+        void FocusSelectedEntity();
+        void MarkSceneDirty();
+        void QueuePendingSceneAction(PendingSceneAction action, std::filesystem::path path = {});
+        void ExecutePendingSceneAction();
         Ref<Scene> GetActiveScene() const;
         void DrawDockspace();
         void DrawMenuBar();
         void DrawToolbar();
         void DrawConsole();
         void DrawGizmos();
+        void DrawUnsavedChangesPopup();
 
         AssetManager m_AssetManager;
         Ref<Scene> m_EditorScene;
@@ -67,5 +88,10 @@ namespace Colossus
         bool m_ShowDemoWindow = false;
         UUID m_SelectedAsset;
         SceneState m_SceneState = SceneState::Edit;
+        PendingSceneAction m_PendingSceneAction = PendingSceneAction::None;
+        std::filesystem::path m_PendingScenePath;
+        bool m_SceneDirty = false;
+        bool m_OpenUnsavedChangesPopup = false;
+        LogLevel m_ConsoleFilterLevel = LogLevel::Trace;
     };
 }

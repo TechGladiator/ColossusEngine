@@ -102,6 +102,13 @@ namespace Colossus
         RecalculateProjection();
     }
 
+    void EditorCamera::Focus(const glm::vec3& focalPoint, float distance)
+    {
+        m_FocalPoint = focalPoint;
+        m_Distance = std::max(distance, 1.5f);
+        RecalculateView();
+    }
+
     glm::mat4 EditorCamera::GetViewMatrix() const
     {
         return m_ViewMatrix;

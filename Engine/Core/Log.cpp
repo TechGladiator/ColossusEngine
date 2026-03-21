@@ -37,6 +37,12 @@ namespace Colossus
         std::cout << entry.Message << std::endl;
     }
 
+    void Log::Clear()
+    {
+        std::lock_guard lock(s_Mutex);
+        s_Entries.clear();
+    }
+
     std::vector<LogEntry> Log::GetEntries()
     {
         std::lock_guard lock(s_Mutex);

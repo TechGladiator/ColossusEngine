@@ -107,16 +107,27 @@ namespace Colossus
 
     void EditorLayer::OnImGuiRender()
     {
+        const bool allowEditing = m_SceneState == SceneState::Edit;
+
         DrawDockspace();
         DrawMenuBar();
         DrawToolbar();
 
-        m_SceneHierarchyPanel.OnImGuiRender(m_SelectionContext);
-        m_InspectorPanel.OnImGuiRender(m_SelectionContext, m_AssetManager, m_SelectedAsset);
+        const auto hierarchyResult = m_SceneHierarchyPanel.OnImGuiRender(m_SelectionContext, allowEditing);
+        if (hierarchyResult.SceneModified)
+        {
+            MarkSceneDirty();
+        }
+
+        if (m_InspectorPanel.OnImGuiRender(m_SelectionContext, m_AssetManager, m_SelectedAsset, allowEditing))
+        {
+            MarkSceneDirty();
+        }
         m_ContentBrowserPanel.OnImGuiRender(m_AssetManager, m_SelectedAsset);
         m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
         DrawConsole();
         DrawGizmos();
+        DrawUnsavedChangesPopup();
 
         if (m_ShowDemoWindow)
         {
@@ -142,6 +153,7 @@ namespace Colossus
         }
 
         const bool control = Input::IsKeyPressed(GLFW_KEY_LEFT_CONTROL) || Input::IsKeyPressed(GLFW_KEY_RIGHT_CONTROL);
+        const bool shift = Input::IsKeyPressed(GLFW_KEY_LEFT_SHIFT) || Input::IsKeyPressed(GLFW_KEY_RIGHT_SHIFT);
 
         switch (event.GetKeyCode())
         {
@@ -162,14 +174,14 @@ namespace Colossus
         case GLFW_KEY_N:
             if (control)
             {
-                NewScene();
+                RequestNewScene();
                 return true;
             }
             break;
         case GLFW_KEY_O:
             if (control)
             {
-                OpenScene(m_ScenePathBuffer);
+                RequestOpenScene(m_ScenePathBuffer);
                 return true;
             }
             break;
@@ -180,8 +192,26 @@ namespace Colossus
                 return true;
             }
             break;
+        case GLFW_KEY_D:
+            if (control && m_SceneState == SceneState::Edit)
+            {
+                return DuplicateSelectedEntity();
+            }
+            break;
+        case GLFW_KEY_DELETE:
+            if (m_SceneState == SceneState::Edit)
+            {
+                return DeleteSelectedEntity();
+            }
+            break;
+        case GLFW_KEY_F:
+            FocusSelectedEntity();
+            return true;
         case GLFW_KEY_Q:
-            m_GizmoOperation = 7;
+            if (!control && !shift)
+            {
+                m_GizmoOperation = 7;
+            }
             break;
         case GLFW_KEY_W:
             m_GizmoOperation = 0;
@@ -199,23 +229,41 @@ namespace Colossus
         return false;
     }
 
-    void EditorLayer::NewScene()
+    void EditorLayer::RequestNewScene()
     {
         if (m_SceneState == SceneState::Play)
         {
             OnSceneStop();
         }
 
-        CreateDefaultScene();
-        m_SelectionContext = {};
-        m_SceneHierarchyPanel.SetContext(m_EditorScene);
+        QueuePendingSceneAction(PendingSceneAction::New);
     }
 
-    void EditorLayer::OpenScene(const std::filesystem::path& path)
+    void EditorLayer::RequestOpenScene(const std::filesystem::path& path)
     {
         if (m_SceneState == SceneState::Play)
         {
             OnSceneStop();
+        }
+
+        QueuePendingSceneAction(PendingSceneAction::Open, path);
+    }
+
+    void EditorLayer::NewScene()
+    {
+        CreateDefaultScene();
+        m_SelectionContext = {};
+        m_SceneHierarchyPanel.SetContext(m_EditorScene);
+        m_SceneDirty = false;
+        COLOSSUS_INFO("Created new scene.");
+    }
+
+    bool EditorLayer::OpenScene(const std::filesystem::path& path)
+    {
+        if (path.empty())
+        {
+            COLOSSUS_WARN("Open Scene skipped because no path was provided.");
+            return false;
         }
 
         Ref<Scene> newScene = CreateRef<Scene>();
@@ -226,19 +274,37 @@ namespace Colossus
             m_SelectionContext = {};
             m_SceneHierarchyPanel.SetContext(m_EditorScene);
             std::snprintf(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), "%s", path.string().c_str());
+            m_SceneDirty = false;
             COLOSSUS_INFO("Loaded scene: " + path.string());
+            return true;
         }
+
+        return false;
     }
 
-    void EditorLayer::SaveScene(const std::filesystem::path& path)
+    bool EditorLayer::SaveScene(const std::filesystem::path& path)
     {
-        std::filesystem::create_directories(path.parent_path());
+        if (path.empty())
+        {
+            COLOSSUS_WARN("Save Scene skipped because no path was provided.");
+            return false;
+        }
+
+        if (path.has_parent_path())
+        {
+            std::filesystem::create_directories(path.parent_path());
+        }
+
         SceneSerializer serializer(m_EditorScene);
         if (serializer.Serialize(path))
         {
             std::snprintf(m_ScenePathBuffer, sizeof(m_ScenePathBuffer), "%s", path.string().c_str());
+            m_SceneDirty = false;
             COLOSSUS_INFO("Saved scene: " + path.string());
+            return true;
         }
+
+        return false;
     }
 
     void EditorLayer::OnScenePlay()
@@ -340,6 +406,129 @@ namespace Colossus
         source.AudioSource()->PlayOnStart = true;
         source.AudioSource()->ClipPath = "Audio/placeholder.wav";
         source.Transform().Translation = { -2.0f, 0.5f, 0.0f };
+
+        m_SceneDirty = false;
+    }
+
+    Entity EditorLayer::CreateEntity(const std::string& name)
+    {
+        if (m_SceneState != SceneState::Edit || m_EditorScene == nullptr)
+        {
+            return {};
+        }
+
+        m_SelectionContext = m_EditorScene->CreateEntity(name);
+        MarkSceneDirty();
+        return m_SelectionContext;
+    }
+
+    Entity EditorLayer::CreateCubeEntity(const std::string& name)
+    {
+        Entity entity = CreateEntity(name);
+        if (entity)
+        {
+            entity.MeshRenderer() = MeshRendererComponent {};
+        }
+        return entity;
+    }
+
+    Entity EditorLayer::CreateCameraEntity(const std::string& name)
+    {
+        Entity entity = CreateEntity(name);
+        if (entity)
+        {
+            entity.Camera() = CameraComponent {};
+        }
+        return entity;
+    }
+
+    Entity EditorLayer::CreateDirectionalLightEntity(const std::string& name)
+    {
+        Entity entity = CreateEntity(name);
+        if (entity)
+        {
+            entity.Light() = LightComponent {};
+        }
+        return entity;
+    }
+
+    bool EditorLayer::DuplicateSelectedEntity()
+    {
+        if (m_SceneState != SceneState::Edit || !m_SelectionContext || m_EditorScene == nullptr)
+        {
+            return false;
+        }
+
+        m_SelectionContext = m_EditorScene->DuplicateEntity(m_SelectionContext);
+        MarkSceneDirty();
+        return true;
+    }
+
+    bool EditorLayer::DeleteSelectedEntity()
+    {
+        if (m_SceneState != SceneState::Edit || !m_SelectionContext || m_EditorScene == nullptr)
+        {
+            return false;
+        }
+
+        m_EditorScene->DestroyEntity(m_SelectionContext);
+        m_SelectionContext = {};
+        MarkSceneDirty();
+        return true;
+    }
+
+    void EditorLayer::FocusSelectedEntity()
+    {
+        if (!m_SelectionContext)
+        {
+            return;
+        }
+
+        const glm::vec3& position = m_SelectionContext.Transform().Translation;
+        const glm::vec3& scale = m_SelectionContext.Transform().Scale;
+        const float distance = glm::max(glm::max(scale.x, scale.y), glm::max(scale.z, 1.0f)) * 4.0f;
+        m_EditorCamera.Focus(position, distance);
+    }
+
+    void EditorLayer::MarkSceneDirty()
+    {
+        if (m_SceneState == SceneState::Edit)
+        {
+            m_SceneDirty = true;
+        }
+    }
+
+    void EditorLayer::QueuePendingSceneAction(PendingSceneAction action, std::filesystem::path path)
+    {
+        m_PendingSceneAction = action;
+        m_PendingScenePath = std::move(path);
+
+        if (m_SceneDirty && m_SceneState == SceneState::Edit)
+        {
+            m_OpenUnsavedChangesPopup = true;
+            return;
+        }
+
+        ExecutePendingSceneAction();
+    }
+
+    void EditorLayer::ExecutePendingSceneAction()
+    {
+        switch (m_PendingSceneAction)
+        {
+        case PendingSceneAction::New:
+            NewScene();
+            break;
+        case PendingSceneAction::Open:
+            OpenScene(m_PendingScenePath);
+            break;
+        case PendingSceneAction::None:
+        default:
+            break;
+        }
+
+        m_PendingSceneAction = PendingSceneAction::None;
+        m_PendingScenePath.clear();
     }
 
     Ref<Scene> EditorLayer::GetActiveScene() const
@@ -381,11 +570,11 @@ namespace Colossus
             {
                 if (ImGui::MenuItem("New Scene", "Ctrl+N"))
                 {
-                    NewScene();
+                    RequestNewScene();
                 }
                 if (ImGui::MenuItem("Open Scene", "Ctrl+O"))
                 {
-                    OpenScene(m_ScenePathBuffer);
+                    RequestOpenScene(m_ScenePathBuffer);
                 }
                 if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
                 {
@@ -412,20 +601,26 @@ namespace Colossus
 
             if (ImGui::BeginMenu("Entity"))
             {
-                if (ImGui::MenuItem("Create Cube"))
+                const bool allowEditing = m_SceneState == SceneState::Edit;
+                if (ImGui::MenuItem("Create Cube", nullptr, false, allowEditing))
                 {
-                    m_SelectionContext = m_EditorScene->CreateEntity("Cube");
-                    m_SelectionContext.MeshRenderer() = MeshRendererComponent {};
+                    CreateCubeEntity();
                 }
-                if (ImGui::MenuItem("Create Camera"))
+                if (ImGui::MenuItem("Create Camera", nullptr, false, allowEditing))
                 {
-                    m_SelectionContext = m_EditorScene->CreateEntity("Camera");
-                    m_SelectionContext.Camera() = CameraComponent {};
+                    CreateCameraEntity();
                 }
-                if (ImGui::MenuItem("Create Directional Light"))
+                if (ImGui::MenuItem("Create Directional Light", nullptr, false, allowEditing))
                 {
-                    m_SelectionContext = m_EditorScene->CreateEntity("Directional Light");
-                    m_SelectionContext.Light() = LightComponent {};
+                    CreateDirectionalLightEntity();
+                }
+                if (ImGui::MenuItem("Duplicate Selected", "Ctrl+D", false, allowEditing && static_cast<bool>(m_SelectionContext)))
+                {
+                    DuplicateSelectedEntity();
+                }
+                if (ImGui::MenuItem("Delete Selected", "Delete", false, allowEditing && static_cast<bool>(m_SelectionContext)))
+                {
+                    DeleteSelectedEntity();
                 }
                 ImGui::EndMenu();
             }
@@ -454,7 +649,7 @@ namespace Colossus
         ImGui::Begin("Toolbar");
         if (ImGui::Button("New"))
         {
-            NewScene();
+            RequestNewScene();
         }
         ImGui::SameLine();
         if (ImGui::Button("Save"))
@@ -477,7 +672,7 @@ namespace Colossus
             }
         }
         ImGui::SameLine();
-        ImGui::TextUnformatted(m_SceneState == SceneState::Edit ? "Edit" : "Play");
+        ImGui::TextUnformatted(m_SceneState == SceneState::Edit ? (m_SceneDirty ? "Edit*" : "Edit") : "Play");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-1.0f);
         ImGui::InputText("##ScenePath", m_ScenePathBuffer, sizeof(m_ScenePathBuffer));
@@ -487,9 +682,26 @@ namespace Colossus
     void EditorLayer::DrawConsole()
     {
         ImGui::Begin("Console");
+        if (ImGui::Button("Clear"))
+        {
+            Log::Clear();
+        }
+        ImGui::SameLine();
+
+        int filterLevel = static_cast<int>(m_ConsoleFilterLevel);
+        if (ImGui::Combo("Level", &filterLevel, "Trace\0Info\0Warning\0Error\0"))
+        {
+            m_ConsoleFilterLevel = static_cast<LogLevel>(filterLevel);
+        }
+
+        ImGui::Separator();
         const auto entries = Log::GetEntries();
         for (const auto& entry : entries)
         {
+            if (static_cast<int>(entry.Level) < static_cast<int>(m_ConsoleFilterLevel))
+            {
+                continue;
+            }
             ImGui::TextUnformatted(entry.Message.c_str());
         }
         ImGui::End();
@@ -526,5 +738,46 @@ namespace Colossus
             }
         }
 #endif
+    }
+
+    void EditorLayer::DrawUnsavedChangesPopup()
+    {
+        if (m_OpenUnsavedChangesPopup)
+        {
+            ImGui::OpenPopup("Unsaved Changes");
+            m_OpenUnsavedChangesPopup = false;
+        }
+
+        if (ImGui::BeginPopupModal("Unsaved Changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("The current scene has unsaved changes.");
+            ImGui::TextUnformatted("Save before continuing?");
+            ImGui::Separator();
+
+            if (ImGui::Button("Save and Continue", ImVec2(140.0f, 0.0f)))
+            {
+                if (SaveScene(m_ScenePathBuffer))
+                {
+                    ExecutePendingSceneAction();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Discard Changes", ImVec2(140.0f, 0.0f)))
+            {
+                m_SceneDirty = false;
+                ExecutePendingSceneAction();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(100.0f, 0.0f)))
+            {
+                m_PendingSceneAction = PendingSceneAction::None;
+                m_PendingScenePath.clear();
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
     }
 }
