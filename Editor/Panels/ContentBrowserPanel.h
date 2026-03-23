@@ -6,12 +6,17 @@
 
 namespace Colossus::Editor
 {
+    struct ContentBrowserResult
+    {
+        std::filesystem::path SceneToOpen;
+    };
+
     // File-system browser rooted at the asset directory with selection support.
     class ContentBrowserPanel
     {
     public:
         void SetAssetRoot(const std::filesystem::path& assetRoot);
-        void OnImGuiRender(AssetManager& assetManager, UUID& selectedAsset);
+        ContentBrowserResult OnImGuiRender(AssetManager& assetManager, UUID& selectedAsset);
 
     private:
         std::filesystem::path m_AssetRoot;

@@ -27,8 +27,9 @@ namespace Colossus::Editor
         m_CurrentDirectory = assetRoot;
     }
 
-    void ContentBrowserPanel::OnImGuiRender(AssetManager& assetManager, UUID& selectedAsset)
+    ContentBrowserResult ContentBrowserPanel::OnImGuiRender(AssetManager& assetManager, UUID& selectedAsset)
     {
+        ContentBrowserResult result;
         ImGui::Begin("Content Browser");
 
         if (ImGui::Button("Refresh"))
@@ -79,12 +80,8 @@ namespace Colossus::Editor
             }
 
             const std::string label = isDirectory ? "[Dir] " + entry.path().filename().string() : entry.path().filename().string();
-            bool isSelected = false;
-
-            if (!isDirectory)
-            {
-                isSelected = selectedAsset == assetManager.GetHandleForPath(entry.path());
-            }
+            const AssetType assetType = isDirectory ? AssetType::None : AssetManager::GetAssetTypeFromPath(entry.path());
+            const bool isSelected = !isDirectory && selectedAsset == assetManager.GetHandleForPath(entry.path());
 
             const bool activated = ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_AllowDoubleClick);
             if (isDirectory)
@@ -101,6 +98,11 @@ namespace Colossus::Editor
                 {
                     selectedAsset = handle;
                 }
+
+                if (assetType == AssetType::Scene && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                {
+                    result.SceneToOpen = entry.path();
+                }
             }
         }
 
@@ -116,5 +118,6 @@ namespace Colossus::Editor
         }
 
         ImGui::End();
+        return result;
     }
 }

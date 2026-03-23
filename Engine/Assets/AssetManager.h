@@ -15,6 +15,7 @@ namespace Colossus
     enum class AssetType
     {
         None = 0,
+        Scene,
         Mesh,
         Texture
     };

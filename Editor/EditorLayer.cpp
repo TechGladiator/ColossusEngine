@@ -123,7 +123,11 @@ namespace Colossus
         {
             MarkSceneDirty();
         }
-        m_ContentBrowserPanel.OnImGuiRender(m_AssetManager, m_SelectedAsset);
+        const auto contentBrowserResult = m_ContentBrowserPanel.OnImGuiRender(m_AssetManager, m_SelectedAsset);
+        if (!contentBrowserResult.SceneToOpen.empty())
+        {
+            RequestOpenScene(contentBrowserResult.SceneToOpen);
+        }
         m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
         DrawConsole();
         DrawGizmos();

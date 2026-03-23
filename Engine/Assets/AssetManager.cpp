@@ -137,6 +137,11 @@ namespace Colossus
             return static_cast<char>(std::tolower(character));
         });
 
+        if (extension == ".colscene")
+        {
+            return AssetType::Scene;
+        }
+
         if (extension == ".obj")
         {
             return AssetType::Mesh;
@@ -154,6 +159,8 @@ namespace Colossus
     {
         switch (type)
         {
+        case AssetType::Scene:
+            return "Scene";
         case AssetType::Mesh:
             return "Mesh";
         case AssetType::Texture:
