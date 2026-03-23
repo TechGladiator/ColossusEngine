@@ -122,6 +122,21 @@ namespace Colossus::Editor
                 {
                     selectionContext = m_Context->CreateEntity("Cube");
                     selectionContext.MeshRenderer() = MeshRendererComponent {};
+                    selectionContext.MeshRenderer()->Primitive = PrimitiveMesh::Cube;
+                    result.SceneModified = true;
+                }
+                if (ImGui::MenuItem("Create Plane"))
+                {
+                    selectionContext = m_Context->CreateEntity("Plane");
+                    selectionContext.MeshRenderer() = MeshRendererComponent {};
+                    selectionContext.MeshRenderer()->Primitive = PrimitiveMesh::Plane;
+                    result.SceneModified = true;
+                }
+                if (ImGui::MenuItem("Create Sphere"))
+                {
+                    selectionContext = m_Context->CreateEntity("Sphere");
+                    selectionContext.MeshRenderer() = MeshRendererComponent {};
+                    selectionContext.MeshRenderer()->Primitive = PrimitiveMesh::Sphere;
                     result.SceneModified = true;
                 }
                 if (ImGui::MenuItem("Create Camera"))
@@ -134,6 +149,16 @@ namespace Colossus::Editor
                 {
                     selectionContext = m_Context->CreateEntity("Directional Light");
                     selectionContext.Light() = LightComponent {};
+                    result.SceneModified = true;
+                }
+                if (ImGui::MenuItem("Create Point Light"))
+                {
+                    selectionContext = m_Context->CreateEntity("Point Light");
+                    selectionContext.Light() = LightComponent {};
+                    selectionContext.Light()->Type = LightType::Point;
+                    selectionContext.Light()->Intensity = 3.0f;
+                    selectionContext.Light()->Range = 8.0f;
+                    selectionContext.Transform().Translation = { 0.0f, 2.0f, 0.0f };
                     result.SceneModified = true;
                 }
                 ImGui::EndPopup();

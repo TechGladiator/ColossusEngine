@@ -426,14 +426,30 @@ namespace Colossus
         return m_SelectionContext;
     }
 
-    Entity EditorLayer::CreateCubeEntity(const std::string& name)
+    Entity EditorLayer::CreatePrimitiveEntity(PrimitiveMesh primitive, const std::string& name)
     {
         Entity entity = CreateEntity(name);
         if (entity)
         {
             entity.MeshRenderer() = MeshRendererComponent {};
+            entity.MeshRenderer()->Primitive = primitive;
         }
         return entity;
+    }
+
+    Entity EditorLayer::CreateCubeEntity(const std::string& name)
+    {
+        return CreatePrimitiveEntity(PrimitiveMesh::Cube, name);
+    }
+
+    Entity EditorLayer::CreatePlaneEntity(const std::string& name)
+    {
+        return CreatePrimitiveEntity(PrimitiveMesh::Plane, name);
+    }
+
+    Entity EditorLayer::CreateSphereEntity(const std::string& name)
+    {
+        return CreatePrimitiveEntity(PrimitiveMesh::Sphere, name);
     }
 
     Entity EditorLayer::CreateCameraEntity(const std::string& name)
@@ -442,6 +458,20 @@ namespace Colossus
         if (entity)
         {
             entity.Camera() = CameraComponent {};
+        }
+        return entity;
+    }
+
+    Entity EditorLayer::CreatePointLightEntity(const std::string& name)
+    {
+        Entity entity = CreateEntity(name);
+        if (entity)
+        {
+            entity.Light() = LightComponent {};
+            entity.Light()->Type = LightType::Point;
+            entity.Light()->Intensity = 3.0f;
+            entity.Light()->Range = 8.0f;
+            entity.Transform().Translation = { 0.0f, 2.0f, 0.0f };
         }
         return entity;
     }
@@ -610,6 +640,14 @@ namespace Colossus
                 {
                     CreateCubeEntity();
                 }
+                if (ImGui::MenuItem("Create Plane", nullptr, false, allowEditing))
+                {
+                    CreatePlaneEntity();
+                }
+                if (ImGui::MenuItem("Create Sphere", nullptr, false, allowEditing))
+                {
+                    CreateSphereEntity();
+                }
                 if (ImGui::MenuItem("Create Camera", nullptr, false, allowEditing))
                 {
                     CreateCameraEntity();
@@ -617,6 +655,10 @@ namespace Colossus
                 if (ImGui::MenuItem("Create Directional Light", nullptr, false, allowEditing))
                 {
                     CreateDirectionalLightEntity();
+                }
+                if (ImGui::MenuItem("Create Point Light", nullptr, false, allowEditing))
+                {
+                    CreatePointLightEntity();
                 }
                 if (ImGui::MenuItem("Duplicate Selected", "Ctrl+D", false, allowEditing && static_cast<bool>(m_SelectionContext)))
                 {

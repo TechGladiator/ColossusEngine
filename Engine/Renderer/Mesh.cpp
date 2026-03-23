@@ -1,5 +1,6 @@
 #include "Engine/Renderer/Mesh.h"
 
+#include <cmath>
 #include <utility>
 
 #include <glad/glad.h>
@@ -107,6 +108,76 @@ namespace Colossus
             16, 17, 18, 18, 19, 16,
             20, 21, 22, 22, 23, 20
         };
+
+        return Mesh(vertices, indices);
+    }
+
+    Mesh Mesh::CreatePlane()
+    {
+        const std::vector<Vertex> vertices = {
+            { { -0.5f, 0.0f, -0.5f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
+            { { 0.5f, 0.0f, -0.5f }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 0.0f } },
+            { { 0.5f, 0.0f, 0.5f }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 1.0f } },
+            { { -0.5f, 0.0f, 0.5f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f } }
+        };
+
+        const std::vector<uint32_t> indices = { 0, 1, 2, 2, 3, 0 };
+        return Mesh(vertices, indices);
+    }
+
+    Mesh Mesh::CreateSphere(uint32_t latitudeSegments, uint32_t longitudeSegments)
+    {
+        std::vector<Vertex> vertices;
+        std::vector<uint32_t> indices;
+
+        vertices.reserve((latitudeSegments + 1) * (longitudeSegments + 1));
+        indices.reserve(latitudeSegments * longitudeSegments * 6);
+
+        constexpr float pi = 3.14159265359f;
+
+        for (uint32_t lat = 0; lat <= latitudeSegments; ++lat)
+        {
+            const float v = static_cast<float>(lat) / static_cast<float>(latitudeSegments);
+            const float theta = v * pi;
+            const float sinTheta = std::sin(theta);
+            const float cosTheta = std::cos(theta);
+
+            for (uint32_t lon = 0; lon <= longitudeSegments; ++lon)
+            {
+                const float u = static_cast<float>(lon) / static_cast<float>(longitudeSegments);
+                const float phi = u * pi * 2.0f;
+                const float sinPhi = std::sin(phi);
+                const float cosPhi = std::cos(phi);
+
+                const float x = cosPhi * sinTheta;
+                const float y = cosTheta;
+                const float z = sinPhi * sinTheta;
+
+                vertices.push_back({
+                    { x * 0.5f, y * 0.5f, z * 0.5f },
+                    { x, y, z },
+                    { u, 1.0f - v }
+                });
+            }
+        }
+
+        const uint32_t stride = longitudeSegments + 1;
+        for (uint32_t lat = 0; lat < latitudeSegments; ++lat)
+        {
+            for (uint32_t lon = 0; lon < longitudeSegments; ++lon)
+            {
+                const uint32_t first = lat * stride + lon;
+                const uint32_t second = first + stride;
+
+                indices.push_back(first);
+                indices.push_back(second);
+                indices.push_back(first + 1);
+
+                indices.push_back(first + 1);
+                indices.push_back(second);
+                indices.push_back(second + 1);
+            }
+        }
 
         return Mesh(vertices, indices);
     }

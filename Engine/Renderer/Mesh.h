@@ -27,6 +27,8 @@ namespace Colossus
         void Draw() const;
 
         static Mesh CreateCube();
+        static Mesh CreatePlane();
+        static Mesh CreateSphere(uint32_t latitudeSegments = 16, uint32_t longitudeSegments = 24);
 
     private:
         unsigned int m_VertexArray = 0;

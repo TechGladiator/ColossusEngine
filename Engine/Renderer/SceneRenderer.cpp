@@ -19,6 +19,8 @@ namespace Colossus
         m_LitShader = CreateRef<Shader>(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Editor/Resources/Shaders/BasicLit.glsl");
         m_GridShader = CreateRef<Shader>(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Editor/Resources/Shaders/Grid.glsl");
         m_CubeMesh = CreateRef<Mesh>(Mesh::CreateCube());
+        m_PlaneMesh = CreateRef<Mesh>(Mesh::CreatePlane());
+        m_SphereMesh = CreateRef<Mesh>(Mesh::CreateSphere());
         m_FallbackTexture = Texture2D::CreateCheckerboard();
     }
 
@@ -27,16 +29,35 @@ namespace Colossus
         glm::vec3 lightDirection(-0.5f, -1.0f, -0.3f);
         glm::vec3 lightColor(1.0f);
         float lightIntensity = 1.25f;
+        bool hasPointLight = false;
+        glm::vec3 pointLightPosition(0.0f, 2.0f, 0.0f);
+        glm::vec3 pointLightColor(1.0f);
+        float pointLightIntensity = 0.0f;
+        float pointLightRange = 1.0f;
 
         for (const auto id : scene.GetEntityOrder())
         {
             const auto* data = scene.TryGetEntityData(id);
-            if (data != nullptr && data->Light.has_value() && data->Light->Type == LightType::Directional)
+            if (data == nullptr || !data->Light.has_value())
+            {
+                continue;
+            }
+
+            if (data->Light->Type == LightType::Directional)
             {
                 lightDirection = glm::normalize(data->Light->Direction);
                 lightColor = data->Light->Color;
                 lightIntensity = data->Light->Intensity;
-                break;
+                continue;
+            }
+
+            if (!hasPointLight && data->Light->Type == LightType::Point)
+            {
+                hasPointLight = true;
+                pointLightPosition = data->Transform.Translation;
+                pointLightColor = data->Light->Color;
+                pointLightIntensity = data->Light->Intensity;
+                pointLightRange = data->Light->Range;
             }
         }
 
@@ -46,6 +67,11 @@ namespace Colossus
         m_LitShader->SetFloat3("u_DirectionalLight.Direction", lightDirection);
         m_LitShader->SetFloat3("u_DirectionalLight.Color", lightColor);
         m_LitShader->SetFloat("u_DirectionalLight.Intensity", lightIntensity);
+        m_LitShader->SetInt("u_HasPointLight", hasPointLight ? 1 : 0);
+        m_LitShader->SetFloat3("u_PointLight.Position", pointLightPosition);
+        m_LitShader->SetFloat3("u_PointLight.Color", pointLightColor);
+        m_LitShader->SetFloat("u_PointLight.Intensity", pointLightIntensity);
+        m_LitShader->SetFloat("u_PointLight.Range", pointLightRange);
 
         for (const auto id : scene.GetEntityOrder())
         {
@@ -75,7 +101,19 @@ namespace Colossus
             }
             else
             {
-                m_CubeMesh->Draw();
+                switch (data->MeshRenderer->Primitive)
+                {
+                case PrimitiveMesh::Plane:
+                    m_PlaneMesh->Draw();
+                    break;
+                case PrimitiveMesh::Sphere:
+                    m_SphereMesh->Draw();
+                    break;
+                case PrimitiveMesh::Cube:
+                default:
+                    m_CubeMesh->Draw();
+                    break;
+                }
             }
         }
     }

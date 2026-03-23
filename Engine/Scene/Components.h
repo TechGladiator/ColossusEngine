@@ -60,7 +60,9 @@ namespace Colossus
     // Built-in primitive mesh options available without imported assets.
     enum class PrimitiveMesh
     {
-        Cube = 0
+        Cube = 0,
+        Plane,
+        Sphere
     };
 
     // Renderable mesh/material assignment for an entity.

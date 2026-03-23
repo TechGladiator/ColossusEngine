@@ -54,9 +54,13 @@ namespace Colossus
         void OnSceneStop();
         void CreateDefaultScene();
         Entity CreateEntity(const std::string& name);
+        Entity CreatePrimitiveEntity(PrimitiveMesh primitive, const std::string& name);
         Entity CreateCubeEntity(const std::string& name = "Cube");
+        Entity CreatePlaneEntity(const std::string& name = "Plane");
+        Entity CreateSphereEntity(const std::string& name = "Sphere");
         Entity CreateCameraEntity(const std::string& name = "Camera");
         Entity CreateDirectionalLightEntity(const std::string& name = "Directional Light");
+        Entity CreatePointLightEntity(const std::string& name = "Point Light");
         bool DuplicateSelectedEntity();
         bool DeleteSelectedEntity();
         void FocusSelectedEntity();

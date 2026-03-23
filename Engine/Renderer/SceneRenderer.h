@@ -26,5 +26,7 @@ namespace Colossus
         Ref<Shader> m_LitShader;
         Ref<Shader> m_GridShader;
         Ref<Mesh> m_CubeMesh;
+        Ref<Mesh> m_PlaneMesh;
+        Ref<Mesh> m_SphereMesh;
     };
 }

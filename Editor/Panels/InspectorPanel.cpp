@@ -13,6 +13,20 @@ namespace Colossus::Editor
 {
     namespace
     {
+        const char* PrimitiveMeshToString(PrimitiveMesh primitive)
+        {
+            switch (primitive)
+            {
+            case PrimitiveMesh::Plane:
+                return "Plane";
+            case PrimitiveMesh::Sphere:
+                return "Sphere";
+            case PrimitiveMesh::Cube:
+            default:
+                return "Cube";
+            }
+        }
+
         bool DrawVec3Control(const char* label, glm::vec3& values, float resetValue = 0.0f)
         {
             bool modified = false;
@@ -157,7 +171,14 @@ namespace Colossus::Editor
                 const AssetMetadata* meshMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->MeshAsset);
                 const AssetMetadata* textureMetadata = assetManager.GetMetadata(selectionContext.MeshRenderer()->AlbedoTextureAsset);
 
-                ImGui::Text("Mesh Asset: %s", meshMetadata != nullptr ? meshMetadata->DisplayName.c_str() : "Primitive Cube");
+                int primitiveIndex = static_cast<int>(selectionContext.MeshRenderer()->Primitive);
+                if (ImGui::Combo("Primitive", &primitiveIndex, "Cube\0Plane\0Sphere\0"))
+                {
+                    selectionContext.MeshRenderer()->Primitive = static_cast<PrimitiveMesh>(primitiveIndex);
+                    modified = true;
+                }
+
+                ImGui::Text("Mesh Asset: %s", meshMetadata != nullptr ? meshMetadata->DisplayName.c_str() : PrimitiveMeshToString(selectionContext.MeshRenderer()->Primitive));
                 if (selectedAsset.Value() != 0)
                 {
                     const AssetMetadata* selectedMetadata = assetManager.GetMetadata(selectedAsset);
