@@ -61,6 +61,7 @@ namespace Colossus
         Entity CreateCameraEntity(const std::string& name = "Camera");
         Entity CreateDirectionalLightEntity(const std::string& name = "Directional Light");
         Entity CreatePointLightEntity(const std::string& name = "Point Light");
+        bool CreateEntityFromAsset(UUID assetHandle);
         bool DuplicateSelectedEntity();
         bool DeleteSelectedEntity();
         void FocusSelectedEntity();

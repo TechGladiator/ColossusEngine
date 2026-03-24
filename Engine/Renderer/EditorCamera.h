@@ -23,6 +23,7 @@ namespace Colossus
         glm::mat4 GetViewMatrix() const;
         glm::mat4 GetViewProjection() const;
         glm::vec3 GetPosition() const { return m_Position; }
+        glm::vec3 GetForwardDirection() const;
 
     private:
         bool OnMouseScrolled(MouseScrolledEvent& event);
@@ -35,7 +36,6 @@ namespace Colossus
 
         glm::vec3 GetUpDirection() const;
         glm::vec3 GetRightDirection() const;
-        glm::vec3 GetForwardDirection() const;
 
         float m_FieldOfView;
         float m_NearClip;

@@ -128,7 +128,11 @@ namespace Colossus
         {
             RequestOpenScene(contentBrowserResult.SceneToOpen);
         }
-        m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
+        const auto viewportResult = m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
+        if (viewportResult.DroppedAsset.Value() != 0)
+        {
+            CreateEntityFromAsset(viewportResult.DroppedAsset);
+        }
         DrawConsole();
         DrawGizmos();
         DrawUnsavedChangesPopup();
@@ -474,6 +478,36 @@ namespace Colossus
             entity.Transform().Translation = { 0.0f, 2.0f, 0.0f };
         }
         return entity;
+    }
+
+    bool EditorLayer::CreateEntityFromAsset(UUID assetHandle)
+    {
+        if (m_SceneState != SceneState::Edit || assetHandle.Value() == 0)
+        {
+            return false;
+        }
+
+        const AssetMetadata* metadata = m_AssetManager.GetMetadata(assetHandle);
+        if (metadata == nullptr || metadata->Type != AssetType::Mesh)
+        {
+            return false;
+        }
+
+        Entity entity = CreateEntity(metadata->FilePath.stem().string());
+        if (!entity)
+        {
+            return false;
+        }
+
+        entity.MeshRenderer() = MeshRendererComponent {};
+        entity.MeshRenderer()->MeshAsset = assetHandle;
+        entity.Transform().Translation = m_EditorCamera.GetPosition() + m_EditorCamera.GetForwardDirection() * 4.0f;
+        if (entity.Transform().Translation.y < 0.5f)
+        {
+            entity.Transform().Translation.y = 0.5f;
+        }
+        m_SelectionContext = entity;
+        return true;
     }
 
     Entity EditorLayer::CreateDirectionalLightEntity(const std::string& name)

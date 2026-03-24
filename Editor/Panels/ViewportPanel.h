@@ -1,16 +1,24 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 
 #include <glm/vec2.hpp>
 
+#include "Engine/Utilities/UUID.h"
+
 namespace Colossus::Editor
 {
+    struct ViewportResult
+    {
+        UUID DroppedAsset;
+    };
+
     // Hosts the rendered framebuffer and reports viewport interaction state.
     class ViewportPanel
     {
     public:
-        void OnImGuiRender(uint32_t textureId);
+        ViewportResult OnImGuiRender(uint32_t textureId);
 
         const glm::vec2& GetSize() const { return m_Size; }
         bool IsFocused() const { return m_IsFocused; }

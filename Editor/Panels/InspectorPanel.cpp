@@ -1,6 +1,7 @@
 #include "Editor/Panels/InspectorPanel.h"
 
 #include <cstdio>
+#include <optional>
 #include <string>
 
 #include <imgui.h>
@@ -13,6 +14,8 @@ namespace Colossus::Editor
 {
     namespace
     {
+        constexpr const char* AssetPayloadType = "COLOSSUS_ASSET_HANDLE";
+
         const char* PrimitiveMeshToString(PrimitiveMesh primitive)
         {
             switch (primitive)
@@ -74,6 +77,23 @@ namespace Colossus::Editor
             ImGui::PopID();
 
             return modified;
+        }
+
+        std::optional<UUID> AcceptAssetDrop()
+        {
+            if (!ImGui::BeginDragDropTarget())
+            {
+                return std::nullopt;
+            }
+
+            std::optional<UUID> droppedAsset;
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(AssetPayloadType))
+            {
+                droppedAsset = UUID(*static_cast<const uint64_t*>(payload->Data));
+            }
+
+            ImGui::EndDragDropTarget();
+            return droppedAsset;
         }
 
         bool DrawComponentHeader(const char* label, bool allowEditing, bool& removeRequested)
@@ -178,7 +198,15 @@ namespace Colossus::Editor
                     modified = true;
                 }
 
-                ImGui::Text("Mesh Asset: %s", meshMetadata != nullptr ? meshMetadata->DisplayName.c_str() : PrimitiveMeshToString(selectionContext.MeshRenderer()->Primitive));
+                ImGui::Button((std::string("Mesh Asset: ") + (meshMetadata != nullptr ? meshMetadata->DisplayName : PrimitiveMeshToString(selectionContext.MeshRenderer()->Primitive))).c_str(), ImVec2(-1.0f, 0.0f));
+                if (const auto droppedAsset = AcceptAssetDrop())
+                {
+                    if (const AssetMetadata* droppedMetadata = assetManager.GetMetadata(*droppedAsset); droppedMetadata != nullptr && droppedMetadata->Type == AssetType::Mesh)
+                    {
+                        selectionContext.MeshRenderer()->MeshAsset = *droppedAsset;
+                        modified = true;
+                    }
+                }
                 if (selectedAsset.Value() != 0)
                 {
                     const AssetMetadata* selectedMetadata = assetManager.GetMetadata(selectedAsset);
@@ -198,7 +226,15 @@ namespace Colossus::Editor
                     modified = true;
                 }
 
-                ImGui::Text("Albedo Texture: %s", textureMetadata != nullptr ? textureMetadata->DisplayName.c_str() : "Checkerboard");
+                ImGui::Button((std::string("Albedo Texture: ") + (textureMetadata != nullptr ? textureMetadata->DisplayName : "Checkerboard")).c_str(), ImVec2(-1.0f, 0.0f));
+                if (const auto droppedAsset = AcceptAssetDrop())
+                {
+                    if (const AssetMetadata* droppedMetadata = assetManager.GetMetadata(*droppedAsset); droppedMetadata != nullptr && droppedMetadata->Type == AssetType::Texture)
+                    {
+                        selectionContext.MeshRenderer()->AlbedoTextureAsset = *droppedAsset;
+                        modified = true;
+                    }
+                }
                 if (selectedAsset.Value() != 0)
                 {
                     const AssetMetadata* selectedMetadata = assetManager.GetMetadata(selectedAsset);

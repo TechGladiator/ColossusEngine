@@ -11,6 +11,8 @@ namespace Colossus::Editor
 {
     namespace
     {
+        constexpr const char* AssetPayloadType = "COLOSSUS_ASSET_HANDLE";
+
         std::string ToLower(std::string value)
         {
             std::transform(value.begin(), value.end(), value.begin(), [](unsigned char character)
@@ -18,6 +20,22 @@ namespace Colossus::Editor
                 return static_cast<char>(std::tolower(character));
             });
             return value;
+        }
+
+        const char* AssetTypePrefix(AssetType type)
+        {
+            switch (type)
+            {
+            case AssetType::Scene:
+                return "[Scene] ";
+            case AssetType::Mesh:
+                return "[Mesh] ";
+            case AssetType::Texture:
+                return "[Tex] ";
+            case AssetType::None:
+            default:
+                return "";
+            }
         }
     }
 
@@ -79,11 +97,20 @@ namespace Colossus::Editor
                 continue;
             }
 
-            const std::string label = isDirectory ? "[Dir] " + entry.path().filename().string() : entry.path().filename().string();
             const AssetType assetType = isDirectory ? AssetType::None : AssetManager::GetAssetTypeFromPath(entry.path());
-            const bool isSelected = !isDirectory && selectedAsset == assetManager.GetHandleForPath(entry.path());
+            const std::string label = isDirectory ? "[Dir] " + entry.path().filename().string() : std::string(AssetTypePrefix(assetType)) + entry.path().filename().string();
+            const UUID handle = isDirectory ? UUID {} : assetManager.ImportAsset(entry.path());
+            const bool isSelected = !isDirectory && selectedAsset == handle;
 
             const bool activated = ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_AllowDoubleClick);
+            if (!isDirectory && handle.Value() != 0 && ImGui::BeginDragDropSource())
+            {
+                const uint64_t rawHandle = handle.Value();
+                ImGui::SetDragDropPayload(AssetPayloadType, &rawHandle, sizeof(rawHandle));
+                ImGui::Text("%s", entry.path().filename().string().c_str());
+                ImGui::TextDisabled("%s", AssetManager::ToString(assetType));
+                ImGui::EndDragDropSource();
+            }
             if (isDirectory)
             {
                 if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
@@ -93,7 +120,6 @@ namespace Colossus::Editor
             }
             else if (activated)
             {
-                const UUID handle = assetManager.ImportAsset(entry.path());
                 if (handle.Value() != 0)
                 {
                     selectedAsset = handle;
