@@ -1,0 +1,51 @@
+{
+    "scene": "ColossusScene",
+    "entities": [
+        {
+            "id": 1001,
+            "tag": "Camera",
+            "transform": {
+                "translation": [0.0, 2.0, 6.0],
+                "rotation": [-15.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            },
+            "camera": {
+                "primary": true,
+                "fixedAspectRatio": false,
+                "verticalFov": 45.0,
+                "nearClip": 0.1,
+                "farClip": 1000.0
+            }
+        },
+        {
+            "id": 1002,
+            "tag": "Directional Light",
+            "transform": {
+                "translation": [0.0, 0.0, 0.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            },
+            "light": {
+                "type": 0,
+                "direction": [-0.4, -1.0, -0.2],
+                "color": [1.0, 0.98, 0.92],
+                "intensity": 1.2,
+                "range": 10.0
+            }
+        },
+        {
+            "id": 1003,
+            "tag": "Prototype Cube",
+            "transform": {
+                "translation": [0.0, 0.0, 0.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            },
+            "meshRenderer": {
+                "primitive": 0,
+                "visible": true,
+                "albedoColor": [0.72, 0.19, 0.14, 1.0]
+            }
+        }
+    ]
+}
