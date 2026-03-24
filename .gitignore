@@ -19,6 +19,7 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 CMakeScripts/
+CMakeUserPresets.json
 Makefile
 cmake_install.cmake
 install_manifest.txt
@@ -54,6 +55,8 @@ compile_commands.json
 *.idb
 *.ilk
 
+!Sandbox/Assets/Models/*.obj
+
 # -------------------------
 
 # Visual Studio
@@ -68,6 +71,7 @@ compile_commands.json
 *.user
 *.userosscache
 *.sln.docstates
+ProjectFiles/
 
 # -------------------------
 
@@ -131,6 +135,7 @@ temp/
 
 Saved/
 DerivedDataCache/
+imgui.ini
 
 # -------------------------
 
