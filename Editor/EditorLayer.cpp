@@ -330,7 +330,7 @@ namespace Colossus
         importedMesh.MeshRenderer()->AlbedoTextureAsset = m_AssetManager.GetHandleForPath("Textures/Checkerboard.ppm");
         importedMesh.MeshRenderer()->AlbedoColor = { 0.9f, 0.9f, 0.95f, 1.0f };
         importedMesh.NativeScript() = NativeScriptComponent {};
-        importedMesh.NativeScript()->BehaviorName = "HoverSpin";
+        importedMesh.NativeScript()->ClassName = "HoverSpin";
 
         Entity listener = m_EditorScene->CreateEntity("Audio Listener");
         listener.AudioListener() = AudioListenerComponent {};
