@@ -2,39 +2,159 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 
 #include "Engine/Core/Log.h"
 #include "Engine/Scene/Scene.h"
 
 namespace Colossus
 {
+    namespace
+    {
+        const NativeScriptField* FindField(const NativeScriptComponent* component, const std::string& name)
+        {
+            if (component == nullptr)
+            {
+                return nullptr;
+            }
+
+            for (const auto& field : component->Parameters)
+            {
+                if (field.Name == name)
+                {
+                    return &field;
+                }
+            }
+
+            return nullptr;
+        }
+    }
+
+    void NativeScriptInstance::Bind(Entity entity, const NativeScriptComponent& component)
+    {
+        m_Entity = entity;
+        m_Component = &component;
+    }
+
+    float NativeScriptInstance::GetFloatParameter(const std::string& name, float defaultValue) const
+    {
+        const auto* field = FindField(m_Component, name);
+        if (field == nullptr)
+        {
+            return defaultValue;
+        }
+
+        if (const auto* value = std::get_if<float>(&field->Value))
+        {
+            return *value;
+        }
+
+        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected float parameter '" + name + "'.");
+        return defaultValue;
+    }
+
+    int NativeScriptInstance::GetIntParameter(const std::string& name, int defaultValue) const
+    {
+        const auto* field = FindField(m_Component, name);
+        if (field == nullptr)
+        {
+            return defaultValue;
+        }
+
+        if (const auto* value = std::get_if<int>(&field->Value))
+        {
+            return *value;
+        }
+
+        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected int parameter '" + name + "'.");
+        return defaultValue;
+    }
+
+    bool NativeScriptInstance::GetBoolParameter(const std::string& name, bool defaultValue) const
+    {
+        const auto* field = FindField(m_Component, name);
+        if (field == nullptr)
+        {
+            return defaultValue;
+        }
+
+        if (const auto* value = std::get_if<bool>(&field->Value))
+        {
+            return *value;
+        }
+
+        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected bool parameter '" + name + "'.");
+        return defaultValue;
+    }
+
+    std::string NativeScriptInstance::GetStringParameter(const std::string& name, std::string defaultValue) const
+    {
+        const auto* field = FindField(m_Component, name);
+        if (field == nullptr)
+        {
+            return defaultValue;
+        }
+
+        if (const auto* value = std::get_if<std::string>(&field->Value))
+        {
+            return *value;
+        }
+
+        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected string parameter '" + name + "'.");
+        return defaultValue;
+    }
+
+    class HoverSpinScript final : public NativeScriptInstance
+    {
+    public:
+        void OnCreate() override
+        {
+            m_BaseY = GetEntity().Transform().Translation.y + 0.2f;
+            GetEntity().Transform().Translation.y = m_BaseY;
+        }
+
+        void OnUpdate(Timestep timestep) override
+        {
+            auto& transform = GetEntity().Transform();
+            const float rotationSpeed = GetFloatParameter("RotationSpeed", 1.5f);
+            const float hoverAmplitude = GetFloatParameter("HoverAmplitude", 0.4f);
+            const float hoverFrequency = GetFloatParameter("HoverFrequency", 2.0f);
+
+            transform.Rotation.y += rotationSpeed * timestep.GetSeconds();
+            transform.Translation.y = m_BaseY + std::sin(transform.Rotation.y * hoverFrequency) * hoverAmplitude;
+        }
+
+    private:
+        float m_BaseY = 0.0f;
+    };
+
     void ScriptingSystem::OnInitialize(Application&)
     {
-        RegisterBuiltInBehaviors();
-        COLOSSUS_INFO("ScriptingSystem initialized with native behavior registry.");
+        RegisterBuiltInScripts();
+        COLOSSUS_INFO("ScriptingSystem initialized with native script classes.");
     }
 
     void ScriptingSystem::OnShutdown(Application&)
     {
         m_RuntimeActive = false;
-        m_ActiveEntities.clear();
+        m_LoggedBindingErrors.clear();
     }
 
-    void ScriptingSystem::RegisterBehavior(const std::string& name, NativeScriptBehavior behavior)
+    void ScriptingSystem::RegisterScript(const std::string& name, NativeScriptFactory factory)
     {
-        m_Behaviors[name] = std::move(behavior);
+        m_ScriptFactories[name] = std::move(factory);
     }
 
-    bool ScriptingSystem::HasBehavior(const std::string& name) const
+    bool ScriptingSystem::HasScript(const std::string& name) const
     {
-        return m_Behaviors.contains(name);
+        return m_ScriptFactories.contains(name);
     }
 
-    std::vector<std::string> ScriptingSystem::GetBehaviorNames() const
+    std::vector<std::string> ScriptingSystem::GetScriptNames() const
     {
         std::vector<std::string> names;
-        names.reserve(m_Behaviors.size());
-        for (const auto& [name, _] : m_Behaviors)
+        names.reserve(m_ScriptFactories.size());
+        for (const auto& [name, _] : m_ScriptFactories)
         {
             names.push_back(name);
         }
@@ -46,7 +166,72 @@ namespace Colossus
     void ScriptingSystem::OnRuntimeStart(Scene&)
     {
         m_RuntimeActive = true;
-        m_ActiveEntities.clear();
+        m_LoggedBindingErrors.clear();
+    }
+
+    NativeScriptInstance* ScriptingSystem::CreateScriptInstance(Entity entity, NativeScriptComponent& script)
+    {
+        if (script.ClassName.empty())
+        {
+            if (!m_LoggedBindingErrors.contains(entity.GetUUID()))
+            {
+                COLOSSUS_ERROR("Entity '" + entity.Tag().Tag + "' has Native Script enabled but no class binding.");
+                m_LoggedBindingErrors.insert(entity.GetUUID());
+            }
+            return nullptr;
+        }
+
+        const auto factoryIterator = m_ScriptFactories.find(script.ClassName);
+        if (factoryIterator == m_ScriptFactories.end())
+        {
+            if (!m_LoggedBindingErrors.contains(entity.GetUUID()))
+            {
+                COLOSSUS_ERROR("Entity '" + entity.Tag().Tag + "' is bound to missing Native Script class '" + script.ClassName + "'.");
+                m_LoggedBindingErrors.insert(entity.GetUUID());
+            }
+            return nullptr;
+        }
+
+        std::unique_ptr<NativeScriptInstance> instance = factoryIterator->second ? factoryIterator->second() : nullptr;
+        if (!instance)
+        {
+            COLOSSUS_ERROR("Native Script class factory returned null for '" + script.ClassName + "'.");
+            return nullptr;
+        }
+
+        script.RuntimeInstance = instance.release();
+        script.RuntimeInstance->Bind(entity, script);
+        return script.RuntimeInstance;
+    }
+
+    void ScriptingSystem::DestroyScriptInstance(Entity entity)
+    {
+        if (!entity || !entity.NativeScript().has_value())
+        {
+            return;
+        }
+
+        auto& script = *entity.NativeScript();
+        if (script.RuntimeInstance == nullptr)
+        {
+            return;
+        }
+
+        try
+        {
+            script.RuntimeInstance->OnDestroy();
+        }
+        catch (const std::exception& exception)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnDestroy exception: " + std::string(exception.what()));
+        }
+        catch (...)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnDestroy failed with unknown exception.");
+        }
+
+        delete script.RuntimeInstance;
+        script.RuntimeInstance = nullptr;
     }
 
     void ScriptingSystem::UpdateScene(Scene& scene, Timestep timestep)
@@ -65,29 +250,51 @@ namespace Colossus
             }
 
             auto& script = *entity.NativeScript();
-            if (!script.Enabled || script.BehaviorName.empty())
+            if (!script.Enabled)
             {
+                DestroyScriptInstance(entity);
                 continue;
             }
 
-            const auto iterator = m_Behaviors.find(script.BehaviorName);
-            if (iterator == m_Behaviors.end())
+            if (script.RuntimeInstance == nullptr)
             {
-                continue;
-            }
-
-            if (!m_ActiveEntities.contains(entity.GetUUID()))
-            {
-                m_ActiveEntities.insert(entity.GetUUID());
-                if (iterator->second.OnCreate)
+                NativeScriptInstance* instance = CreateScriptInstance(entity, script);
+                if (instance == nullptr)
                 {
-                    iterator->second.OnCreate(entity);
+                    continue;
+                }
+
+                try
+                {
+                    instance->OnCreate();
+                }
+                catch (const std::exception& exception)
+                {
+                    COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate exception: " + std::string(exception.what()));
+                    delete script.RuntimeInstance;
+                    script.RuntimeInstance = nullptr;
+                    continue;
+                }
+                catch (...)
+                {
+                    COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate failed with unknown exception.");
+                    delete script.RuntimeInstance;
+                    script.RuntimeInstance = nullptr;
+                    continue;
                 }
             }
 
-            if (iterator->second.OnUpdate)
+            try
             {
-                iterator->second.OnUpdate(entity, timestep);
+                script.RuntimeInstance->OnUpdate(timestep);
+            }
+            catch (const std::exception& exception)
+            {
+                COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnUpdate exception: " + std::string(exception.what()));
+            }
+            catch (...)
+            {
+                COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnUpdate failed with unknown exception.");
             }
         }
     }
@@ -101,36 +308,15 @@ namespace Colossus
 
         for (const UUID id : scene.GetEntityOrder())
         {
-            Entity entity = scene.GetEntity(id);
-            if (!entity || !entity.NativeScript().has_value())
-            {
-                continue;
-            }
-
-            const auto iterator = m_Behaviors.find(entity.NativeScript()->BehaviorName);
-            if (iterator != m_Behaviors.end() && iterator->second.OnDestroy && m_ActiveEntities.contains(entity.GetUUID()))
-            {
-                iterator->second.OnDestroy(entity);
-            }
+            DestroyScriptInstance(scene.GetEntity(id));
         }
 
-        m_ActiveEntities.clear();
+        m_LoggedBindingErrors.clear();
         m_RuntimeActive = false;
     }
 
-    void ScriptingSystem::RegisterBuiltInBehaviors()
+    void ScriptingSystem::RegisterBuiltInScripts()
     {
-        NativeScriptBehavior hoverSpin;
-        hoverSpin.OnCreate = [](Entity entity)
-        {
-            entity.Transform().Translation.y += 0.2f;
-        };
-        hoverSpin.OnUpdate = [](Entity entity, Timestep timestep)
-        {
-            entity.Transform().Rotation.y += 1.5f * timestep.GetSeconds();
-            entity.Transform().Translation.y += std::sin(entity.Transform().Rotation.y * 2.0f) * 0.4f * timestep.GetSeconds();
-        };
-
-        RegisterBehavior("HoverSpin", std::move(hoverSpin));
+        RegisterScript("HoverSpin", []() { return std::make_unique<HoverSpinScript>(); });
     }
 }

@@ -191,7 +191,32 @@ namespace Colossus
             {
                 out << YAML::Key << "NativeScript" << YAML::Value << YAML::BeginMap;
                 out << YAML::Key << "Enabled" << YAML::Value << data->NativeScript->Enabled;
-                out << YAML::Key << "BehaviorName" << YAML::Value << data->NativeScript->BehaviorName;
+                out << YAML::Key << "ClassName" << YAML::Value << data->NativeScript->ClassName;
+                out << YAML::Key << "Parameters" << YAML::Value << YAML::BeginSeq;
+                for (const auto& parameter : data->NativeScript->Parameters)
+                {
+                    out << YAML::BeginMap;
+                    out << YAML::Key << "Name" << YAML::Value << parameter.Name;
+                    out << YAML::Key << "Type" << YAML::Value << static_cast<int>(parameter.Type);
+                    out << YAML::Key << "Value";
+                    switch (parameter.Type)
+                    {
+                    case NativeScriptFieldType::Float:
+                        out << YAML::Value << std::get<float>(parameter.Value);
+                        break;
+                    case NativeScriptFieldType::Int:
+                        out << YAML::Value << std::get<int>(parameter.Value);
+                        break;
+                    case NativeScriptFieldType::Bool:
+                        out << YAML::Value << std::get<bool>(parameter.Value);
+                        break;
+                    case NativeScriptFieldType::String:
+                        out << YAML::Value << std::get<std::string>(parameter.Value);
+                        break;
+                    }
+                    out << YAML::EndMap;
+                }
+                out << YAML::EndSeq;
                 out << YAML::EndMap;
             }
 
@@ -322,7 +347,41 @@ namespace Colossus
             {
                 entity.NativeScript() = NativeScriptComponent {};
                 entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
-                entity.NativeScript()->BehaviorName = nativeScriptNode["BehaviorName"].as<std::string>();
+                if (nativeScriptNode["ClassName"])
+                {
+                    entity.NativeScript()->ClassName = nativeScriptNode["ClassName"].as<std::string>();
+                }
+                else if (nativeScriptNode["BehaviorName"])
+                {
+                    entity.NativeScript()->ClassName = nativeScriptNode["BehaviorName"].as<std::string>();
+                }
+
+                if (const auto parametersNode = nativeScriptNode["Parameters"])
+                {
+                    for (const auto& parameterNode : parametersNode)
+                    {
+                        NativeScriptField parameter;
+                        parameter.Name = parameterNode["Name"].as<std::string>();
+                        parameter.Type = static_cast<NativeScriptFieldType>(parameterNode["Type"].as<int>());
+                        switch (parameter.Type)
+                        {
+                        case NativeScriptFieldType::Float:
+                            parameter.Value = parameterNode["Value"].as<float>();
+                            break;
+                        case NativeScriptFieldType::Int:
+                            parameter.Value = parameterNode["Value"].as<int>();
+                            break;
+                        case NativeScriptFieldType::Bool:
+                            parameter.Value = parameterNode["Value"].as<bool>();
+                            break;
+                        case NativeScriptFieldType::String:
+                            parameter.Value = parameterNode["Value"].as<std::string>();
+                            break;
+                        }
+
+                        entity.NativeScript()->Parameters.push_back(std::move(parameter));
+                    }
+                }
             }
         }
 

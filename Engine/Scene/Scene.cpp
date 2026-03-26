@@ -121,6 +121,10 @@ namespace Colossus
         destination->AudioSource = source->AudioSource;
         destination->AudioListener = source->AudioListener;
         destination->NativeScript = source->NativeScript;
+        if (destination->NativeScript.has_value())
+        {
+            destination->NativeScript->RuntimeInstance = nullptr;
+        }
         return duplicate;
     }
 
@@ -169,6 +173,10 @@ namespace Colossus
             const auto* data = TryGetEntityData(id);
             auto& newData = newScene->m_Entities[id];
             newData = *data;
+            if (newData.NativeScript.has_value())
+            {
+                newData.NativeScript->RuntimeInstance = nullptr;
+            }
             newScene->m_EntityOrder.push_back(id);
         }
 
