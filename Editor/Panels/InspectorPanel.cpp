@@ -189,27 +189,27 @@ namespace Colossus::Editor
 
             if (selectionContext.NativeScript().has_value() && ImGui::CollapsingHeader("Native Script", ImGuiTreeNodeFlags_DefaultOpen))
             {
-                ImGui::TextDisabled("Native C++ behavior registry");
+                ImGui::TextDisabled("Native C++ script class binding");
                 ImGui::Checkbox("Enabled", &selectionContext.NativeScript()->Enabled);
 
-                char behaviorBuffer[128] {};
-                std::snprintf(behaviorBuffer, sizeof(behaviorBuffer), "%s", selectionContext.NativeScript()->BehaviorName.c_str());
-                if (ImGui::InputText("Behavior", behaviorBuffer, sizeof(behaviorBuffer)))
+                char classBuffer[128] {};
+                std::snprintf(classBuffer, sizeof(classBuffer), "%s", selectionContext.NativeScript()->ClassName.c_str());
+                if (ImGui::InputText("Class", classBuffer, sizeof(classBuffer)))
                 {
-                    selectionContext.NativeScript()->BehaviorName = behaviorBuffer;
+                    selectionContext.NativeScript()->ClassName = classBuffer;
                 }
 
                 if (const auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
                 {
-                    const auto names = scripting->GetBehaviorNames();
-                    if (!names.empty() && ImGui::BeginCombo("Available Behaviors", selectionContext.NativeScript()->BehaviorName.empty() ? "<none>" : selectionContext.NativeScript()->BehaviorName.c_str()))
+                    const auto names = scripting->GetScriptNames();
+                    if (!names.empty() && ImGui::BeginCombo("Registered Classes", selectionContext.NativeScript()->ClassName.empty() ? "<none>" : selectionContext.NativeScript()->ClassName.c_str()))
                     {
                         for (const auto& name : names)
                         {
-                            const bool selected = selectionContext.NativeScript()->BehaviorName == name;
+                            const bool selected = selectionContext.NativeScript()->ClassName == name;
                             if (ImGui::Selectable(name.c_str(), selected))
                             {
-                                selectionContext.NativeScript()->BehaviorName = name;
+                                selectionContext.NativeScript()->ClassName = name;
                             }
                             if (selected)
                             {
@@ -218,6 +218,101 @@ namespace Colossus::Editor
                         }
                         ImGui::EndCombo();
                     }
+                }
+
+                ImGui::SeparatorText("Parameters");
+                for (size_t i = 0; i < selectionContext.NativeScript()->Parameters.size(); ++i)
+                {
+                    auto& parameter = selectionContext.NativeScript()->Parameters[i];
+                    ImGui::PushID(static_cast<int>(i));
+
+                    char parameterName[128] {};
+                    std::snprintf(parameterName, sizeof(parameterName), "%s", parameter.Name.c_str());
+                    if (ImGui::InputText("Name", parameterName, sizeof(parameterName)))
+                    {
+                        parameter.Name = parameterName;
+                    }
+
+                    int parameterType = static_cast<int>(parameter.Type);
+                    if (ImGui::Combo("Type", &parameterType, "Float\0Int\0Bool\0String\0"))
+                    {
+                        parameter.Type = static_cast<NativeScriptFieldType>(parameterType);
+                        switch (parameter.Type)
+                        {
+                        case NativeScriptFieldType::Float:
+                            parameter.Value = 0.0f;
+                            break;
+                        case NativeScriptFieldType::Int:
+                            parameter.Value = 0;
+                            break;
+                        case NativeScriptFieldType::Bool:
+                            parameter.Value = false;
+                            break;
+                        case NativeScriptFieldType::String:
+                            parameter.Value = std::string {};
+                            break;
+                        }
+                    }
+
+                    switch (parameter.Type)
+                    {
+                    case NativeScriptFieldType::Float:
+                    {
+                        float value = std::get<float>(parameter.Value);
+                        if (ImGui::DragFloat("Value", &value, 0.05f))
+                        {
+                            parameter.Value = value;
+                        }
+                        break;
+                    }
+                    case NativeScriptFieldType::Int:
+                    {
+                        int value = std::get<int>(parameter.Value);
+                        if (ImGui::DragInt("Value", &value))
+                        {
+                            parameter.Value = value;
+                        }
+                        break;
+                    }
+                    case NativeScriptFieldType::Bool:
+                    {
+                        bool value = std::get<bool>(parameter.Value);
+                        if (ImGui::Checkbox("Value", &value))
+                        {
+                            parameter.Value = value;
+                        }
+                        break;
+                    }
+                    case NativeScriptFieldType::String:
+                    {
+                        char valueBuffer[256] {};
+                        std::snprintf(valueBuffer, sizeof(valueBuffer), "%s", std::get<std::string>(parameter.Value).c_str());
+                        if (ImGui::InputText("Value", valueBuffer, sizeof(valueBuffer)))
+                        {
+                            parameter.Value = std::string(valueBuffer);
+                        }
+                        break;
+                    }
+                    }
+
+                    if (ImGui::Button("Remove Parameter"))
+                    {
+                        selectionContext.NativeScript()->Parameters.erase(selectionContext.NativeScript()->Parameters.begin() + static_cast<long>(i));
+                        ImGui::PopID();
+                        break;
+                    }
+
+                    ImGui::Separator();
+                    ImGui::PopID();
+                }
+
+                if (ImGui::Button("Add Parameter"))
+                {
+                    NativeScriptField field;
+                    field.Name = "NewParam";
+                    field.Type = NativeScriptFieldType::Float;
+                    field.Value = 0.0f;
+                    selectionContext.NativeScript()->Parameters.push_back(std::move(field));
                 }
             }
 

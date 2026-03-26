@@ -2,6 +2,8 @@
 
 #include <optional>
 #include <string>
+#include <variant>
+#include <vector>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -11,6 +13,8 @@
 
 namespace Colossus
 {
+    class NativeScriptInstance;
+
     // Human-readable entity name used by hierarchy and serialization.
     struct TagComponent
     {
@@ -112,9 +116,26 @@ namespace Colossus
         float MasterGain = 1.0f;
     };
 
+    enum class NativeScriptFieldType
+    {
+        Float = 0,
+        Int,
+        Bool,
+        String
+    };
+
+    struct NativeScriptField
+    {
+        std::string Name;
+        NativeScriptFieldType Type = NativeScriptFieldType::Float;
+        std::variant<float, int, bool, std::string> Value = 0.0f;
+    };
+
     struct NativeScriptComponent
     {
         bool Enabled = true;
-        std::string BehaviorName;
+        std::string ClassName;
+        std::vector<NativeScriptField> Parameters;
+        NativeScriptInstance* RuntimeInstance = nullptr;
     };
 }
