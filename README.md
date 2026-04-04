@@ -1,5 +1,7 @@
 # Colossus Engine
 
+[![Tests](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml.yml)
+
 Colossus Engine is an experimental C++ game engine and visual editor built for fast solo-developer prototyping. It is intentionally small in scope: the goal is a practical, understandable, extensible foundation for simple 3D games, not feature parity with Unreal, Unity, or Godot.
 
 ## Project Goals
@@ -41,6 +43,56 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 - native scripting scaffolding with behavior-name-based `NativeScript` components
 - built-in native behavior registry for quick runtime tests
 - editor inspector support for all new Phase 3 components
+
+## Phase 4 Plan (Gameplay + Runtime Foundations)
+
+### Goals
+
+- turn Phase 3 scaffolding into practical gameplay systems usable in small prototype levels
+- improve runtime determinism and component update flow to reduce editor/play inconsistencies
+- establish a stable path for moving from test scenes to reusable gameplay content
+
+### Planned Deliverables
+
+1. **Native Script Lifecycle v1**
+   - replace behavior-name lookup with instance-backed script lifecycle (`OnCreate`, `OnDestroy`, `OnUpdate`)
+   - allow per-entity script parameter editing in inspector for simple tuning values (float/int/bool/string)
+   - add runtime safety checks and clear console errors for missing/invalid script bindings
+
+2. **Physics Step Improvements**
+   - convert placeholder per-frame integration to fixed-timestep simulation in play mode
+   - add collision event hooks (`OnCollisionEnter` / `OnCollisionExit`) routed to native scripts
+   - expose rigidbody constraints and collider trigger mode in inspector
+
+3. **Audio Playback Backend Integration**
+   - replace simulated audio state with a minimal real backend (play/stop/loop/volume/pitch)
+   - support one-shot SFX playback from scripts and scene components
+   - ensure listener synchronization with active runtime camera/entity
+
+4. **Prefab Prototype Pipeline**
+   - introduce prefab asset type for reusable entity hierarchies
+   - implement save/apply/revert workflow between scene instances and prefab source
+   - show prefab linkage and override indicators in hierarchy/inspector
+
+5. **Play Mode Reliability & Debug Tooling**
+   - add deterministic scene clone/reset rules across repeated play sessions
+   - create a lightweight runtime debug panel (entity count, script count, physics contacts, audio voices)
+   - improve runtime error surfacing with clickable object context where possible
+
+### Success Criteria
+
+- one sample prototype scene can be built using scripts + physics + audio without engine code changes
+- entering/exiting play mode 20 consecutive times leaves edit scene data unchanged
+- prefab workflow supports creating a prefab, instancing it multiple times, and applying source changes
+- runtime debug panel exposes enough information to diagnose common script/physics/audio issues
+
+### Deferred Out of Phase 4
+
+- full visual scripting
+- advanced physics backend features (continuous collision, joints, character controller)
+- animation state machines
+- network replication
+- shipping/export pipeline
 
 ## Why The Scope Is Intentionally Limited
 

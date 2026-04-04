@@ -16,6 +16,8 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 include(${CMAKE_SOURCE_DIR}/CMake/Dependencies.cmake)
 
+enable_testing()
+
 add_subdirectory(Engine)
 
 if (COLOSSUS_BUILD_EDITOR)
@@ -25,3 +27,5 @@ endif ()
 if (COLOSSUS_BUILD_SANDBOX)
     add_subdirectory(Sandbox)
 endif ()
+
+add_subdirectory(Tests)
