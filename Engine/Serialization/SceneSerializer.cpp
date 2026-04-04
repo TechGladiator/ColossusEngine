@@ -350,7 +350,7 @@ namespace Colossus
                 {
                     entity.NativeScript() = NativeScriptComponent {};
                     entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
-                    entity.NativeScript()->BehaviorName = nativeScriptNode["BehaviorName"].as<std::string>();
+                    entity.NativeScript()->ClassName = nativeScriptNode["ClassName"].as<std::string>();
                 }
             }
         }
