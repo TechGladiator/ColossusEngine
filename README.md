@@ -1,6 +1,6 @@
 # Colossus Engine
 
-[![Tests](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml.yml)
+[![Tests](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml)
 
 Colossus Engine is an experimental C++ game engine and visual editor built for fast solo-developer prototyping. It is intentionally small in scope: the goal is a practical, understandable, extensible foundation for simple 3D games, not feature parity with Unreal, Unity, or Godot.
 
