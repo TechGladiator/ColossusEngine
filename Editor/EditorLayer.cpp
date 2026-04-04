@@ -765,6 +765,7 @@ namespace Colossus
         if (ImGui::Button("Clear"))
         {
             Log::Clear();
+            m_LastVisibleConsoleEntryCount = 0;
         }
         ImGui::SameLine();
 
@@ -773,17 +774,32 @@ namespace Colossus
         {
             m_ConsoleFilterLevel = static_cast<LogLevel>(filterLevel);
         }
+        ImGui::SameLine();
+        ImGui::Checkbox("Auto-scroll", &m_ConsoleAutoScroll);
 
         ImGui::Separator();
+        ImGui::BeginChild("ConsoleOutput", ImVec2(0.0f, 0.0f), false, ImGuiWindowFlags_HorizontalScrollbar);
+
         const auto entries = Log::GetEntries();
+        std::size_t visibleEntryCount = 0;
         for (const auto& entry : entries)
         {
             if (static_cast<int>(entry.Level) < static_cast<int>(m_ConsoleFilterLevel))
             {
                 continue;
             }
+
+            ++visibleEntryCount;
             ImGui::TextUnformatted(entry.Message.c_str());
         }
+
+        if (m_ConsoleAutoScroll && visibleEntryCount > m_LastVisibleConsoleEntryCount)
+        {
+            ImGui::SetScrollHereY(1.0f);
+        }
+
+        m_LastVisibleConsoleEntryCount = visibleEntryCount;
+        ImGui::EndChild();
         ImGui::End();
     }
 
