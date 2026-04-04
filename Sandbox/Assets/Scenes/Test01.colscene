@@ -90,4 +90,11 @@ Entities:
       AlbedoColor: [0.6764706, 0.67647064, 1, 1]
     NativeScript:
       Enabled: true
-      BehaviorName: HoverSpin
+      ClassName: HoverSpin
+      Parameters:
+        - Name: RotationSpeed
+          Type: 0
+          Value: 1.5
+        - Name: HoverAmplitude
+          Type: 0
+          Value: 0.4
