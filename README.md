@@ -1,1 +1,275 @@
 # Colossus Engine
+
+[![Tests](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/techgladiator/colossusengine/actions/workflows/cmake-multi-platform.yml)
+
+Colossus Engine is an experimental C++ game engine and visual editor built for fast solo-developer prototyping. It is intentionally small in scope: the goal is a practical, understandable, extensible foundation for simple 3D games, not feature parity with Unreal, Unity, or Godot.
+
+## Project Goals
+
+- keep the engine small but real
+- prioritize editor-first workflow and rapid iteration
+- support simple 3D scene assembly early
+- keep architecture clean enough for later physics, scripting, audio, and rendering upgrades
+- avoid AAA-scale complexity and overengineering
+
+## Current Phase 1 Features
+
+- CMake-based multi-target project layout
+- engine runtime with application loop, layers, events, logging, and GLFW windowing
+- OpenGL bootstrap through GLAD
+- simple scene model with UUID entities and core components
+- YAML scene serialization and deserialization
+- visual editor shell with dockspace, hierarchy, inspector, viewport, toolbar, and console
+- editor camera with fly/orbit style controls
+- off-screen viewport rendering with a lit cube and editor grid
+- sandbox runtime executable demonstrating engine usage
+
+## Current Phase 2 Additions
+
+- filesystem-backed asset registry with stable UUID handles derived from asset paths
+- content browser panel for browsing `Sandbox/Assets`
+- basic OBJ static mesh import
+- basic texture loading for `.ppm`, `.png`, `.jpg`, and `.bmp`
+- simple material flow with albedo tint and optional texture assignment
+- mesh and texture assignment from the inspector using the selected content browser asset
+- edit/play mode switching with scene duplication so edit data is preserved
+- lightweight runtime behavior through a `SpinComponent` for prototype testing
+
+## Current Phase 3 Additions
+
+- application-owned module registry for engine subsystems and future plugin-style extensions
+- physics scaffolding with `Rigidbody` and `BoxCollider` scene components plus placeholder velocity/gravity integration
+- audio scaffolding with `AudioSource` and `AudioListener` scene components plus simulated runtime state
+- native scripting scaffolding with behavior-name-based `NativeScript` components
+- built-in native behavior registry for quick runtime tests
+- editor inspector support for all new Phase 3 components
+
+## Phase 4 Plan (Gameplay + Runtime Foundations)
+
+### Goals
+
+- turn Phase 3 scaffolding into practical gameplay systems usable in small prototype levels
+- improve runtime determinism and component update flow to reduce editor/play inconsistencies
+- establish a stable path for moving from test scenes to reusable gameplay content
+
+### Planned Deliverables
+
+1. **Native Script Lifecycle v1**
+   - replace behavior-name lookup with instance-backed script lifecycle (`OnCreate`, `OnDestroy`, `OnUpdate`)
+   - allow per-entity script parameter editing in inspector for simple tuning values (float/int/bool/string)
+   - add runtime safety checks and clear console errors for missing/invalid script bindings
+
+2. **Physics Step Improvements**
+   - convert placeholder per-frame integration to fixed-timestep simulation in play mode
+   - add collision event hooks (`OnCollisionEnter` / `OnCollisionExit`) routed to native scripts
+   - expose rigidbody constraints and collider trigger mode in inspector
+
+3. **Audio Playback Backend Integration**
+   - replace simulated audio state with a minimal real backend (play/stop/loop/volume/pitch)
+   - support one-shot SFX playback from scripts and scene components
+   - ensure listener synchronization with active runtime camera/entity
+
+4. **Prefab Prototype Pipeline**
+   - introduce prefab asset type for reusable entity hierarchies
+   - implement save/apply/revert workflow between scene instances and prefab source
+   - show prefab linkage and override indicators in hierarchy/inspector
+
+5. **Play Mode Reliability & Debug Tooling**
+   - add deterministic scene clone/reset rules across repeated play sessions
+   - create a lightweight runtime debug panel (entity count, script count, physics contacts, audio voices)
+   - improve runtime error surfacing with clickable object context where possible
+
+### Success Criteria
+
+- one sample prototype scene can be built using scripts + physics + audio without engine code changes
+- entering/exiting play mode 20 consecutive times leaves edit scene data unchanged
+- prefab workflow supports creating a prefab, instancing it multiple times, and applying source changes
+- runtime debug panel exposes enough information to diagnose common script/physics/audio issues
+
+### Deferred Out of Phase 4
+
+- full visual scripting
+- advanced physics backend features (continuous collision, joints, character controller)
+- animation state machines
+- network replication
+- shipping/export pipeline
+
+## Why The Scope Is Intentionally Limited
+
+Colossus Engine is being shaped for one developer. That means the first milestone focuses on a narrow but solid vertical slice:
+
+- create entities
+- edit transforms
+- render a simple 3D scene
+- save and load scenes
+- keep the codebase easy to extend later
+
+Advanced rendering, physics, asset pipelines, animation systems, and scripting are roadmap items, not Phase 1 requirements.
+
+## Windows Setup From Scratch
+
+This project is built with CMake, Visual Studio 2022, and `vcpkg`.
+
+### 1. Install required tools
+
+Install these components on a new machine:
+
+- Visual Studio 2022 with the `Desktop development with C++` workload
+- CMake 3.24 or newer
+- Git
+
+### 2. Clone the repository
+
+```powershell
+git clone https://github.com/TechGladiator/ColossusEngine.git
+cd ColossusEngine
+```
+
+### 3. Install `vcpkg`
+
+Clone and bootstrap `vcpkg` somewhere stable on your machine:
+
+```powershell
+git clone https://github.com/microsoft/vcpkg E:\dev\vcpkg
+E:\dev\vcpkg\bootstrap-vcpkg.bat
+```
+
+Install the libraries used by Colossus Engine:
+
+```powershell
+E:\dev\vcpkg\vcpkg install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-windows
+```
+
+### 4. Point CMake at `vcpkg`
+
+Choose one of these options.
+
+Option A: set `VCPKG_ROOT` system-wide or in the shell you use for builds.
+
+```powershell
+$env:VCPKG_ROOT = "E:\dev\vcpkg"
+```
+
+Option B: create a local `CMakeUserPresets.json` in the repository root if your `vcpkg` path is machine-specific.
+
+```json
+{
+  "version": 6,
+  "include": [
+    "CMakePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "windows-vs2022-local",
+      "inherits": "colossus-windows-base",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "E:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "local-debug",
+      "configurePreset": "windows-vs2022-local",
+      "configuration": "Debug"
+    }
+  ]
+}
+```
+
+The repository already includes `CMakePresets.json`, which uses `VCPKG_ROOT`. The local user preset is optional and is ignored by Git.
+
+### 5. Generate the Visual Studio solution
+
+```powershell
+.\GenerateProjectFiles.bat
+```
+
+This generates:
+
+- `ColossusEngine.sln`
+- `ProjectFiles\ColossusEditor.vcxproj`
+- `ProjectFiles\ColossusSandbox.vcxproj`
+
+### 6. Build the project
+
+Command line:
+
+```powershell
+cmake --preset windows-vs2022
+cmake --build --preset debug
+```
+
+If you created `CMakeUserPresets.json`, use:
+
+```powershell
+cmake --preset windows-vs2022-local
+cmake --build --preset local-debug
+```
+
+Visual Studio:
+
+1. Open `ColossusEngine.sln`.
+2. Select `Debug | x64`.
+3. Build `ColossusEditor`, `ColossusSandbox`, or `ColossusBuild`.
+
+Targets:
+
+- `ColossusEditor`
+- `ColossusSandbox`
+
+Build outputs:
+
+- `build\bin\Debug\ColossusEditor.exe`
+- `build\bin\Debug\ColossusSandbox.exe`
+
+### 7. Clean rebuild if configuration gets out of sync
+
+```powershell
+Remove-Item -Recurse -Force .\build
+cmd /C ".\ProjectFiles\InvokeTargetBuild.cmd" Build __ALL__ Debug
+```
+
+## Folder Structure
+
+```text
+/ColossusEngine
+  /CMake
+  /Engine
+    /Core
+    /Platform
+    /Renderer
+    /Scene
+    /Serialization
+    /Assets
+    /ECS
+    /Physics
+    /Audio
+    /Scripting
+    /Utilities
+  /Editor
+    /Panels
+    /Widgets
+    /Commands
+    /Resources
+  /Sandbox
+  /ThirdParty
+```
+
+## Roadmap
+
+Planned follow-up work after the foundation is stable:
+
+- mesh and texture import through Assimp
+- richer material system
+- native gameplay component pattern
+- real physics backend integration
+- real audio playback/mixing backend
+- plugin/module loading
+- prefabs
+- animation
+- particles
+- terrain
+- packaging/export pipeline
+- better editor tooling
+- improved materials and PBR
