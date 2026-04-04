@@ -147,9 +147,8 @@ namespace Colossus
 
     void EditorLayer::OnEvent(Event& event)
     {
-        m_EditorCamera.OnEvent(event);
-
         EventDispatcher dispatcher(event);
+        dispatcher.Dispatch<MouseScrolledEvent>([this](MouseScrolledEvent& e) { return OnMouseScrolled(e); });
         dispatcher.Dispatch<KeyPressedEvent>([this](KeyPressedEvent& e) { return OnKeyPressed(e); });
     }
 
@@ -235,6 +234,31 @@ namespace Colossus
         }
 
         return false;
+    }
+
+    bool EditorLayer::OnMouseScrolled(MouseScrolledEvent& event)
+    {
+        if (m_SceneState != SceneState::Edit || !IsMouseOverViewport())
+        {
+            return false;
+        }
+
+        m_EditorCamera.OnEvent(event);
+        return event.Handled;
+    }
+
+    bool EditorLayer::IsMouseOverViewport() const
+    {
+        const glm::vec2 viewportSize = m_ViewportPanel.GetSize();
+        if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f)
+        {
+            return false;
+        }
+
+        const auto& bounds = m_ViewportPanel.GetBounds();
+        const glm::vec2 mousePosition = Input::GetMousePosition();
+        return mousePosition.x >= bounds[0].x && mousePosition.x <= bounds[1].x &&
+            mousePosition.y >= bounds[0].y && mousePosition.y <= bounds[1].y;
     }
 
     void EditorLayer::RequestNewScene()
