@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <cstddef>
 
 #include "Editor/Panels/ContentBrowserPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
@@ -98,5 +99,7 @@ namespace Colossus
         bool m_SceneDirty = false;
         bool m_OpenUnsavedChangesPopup = false;
         LogLevel m_ConsoleFilterLevel = LogLevel::Trace;
+        bool m_ConsoleAutoScroll = true;
+        std::size_t m_LastVisibleConsoleEntryCount = 0;
     };
 }
