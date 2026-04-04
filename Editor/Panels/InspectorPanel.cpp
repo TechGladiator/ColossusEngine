@@ -16,6 +16,39 @@ namespace Colossus::Editor
     {
         constexpr const char* AssetPayloadType = "COLOSSUS_ASSET_HANDLE";
 
+        struct AxisPalette
+        {
+            ImVec4 Button;
+            ImVec4 ButtonHovered;
+            ImVec4 ButtonActive;
+        };
+
+        constexpr AxisPalette GetAxisPalette(const char* axisLabel)
+        {
+            switch (axisLabel[0])
+            {
+            case 'X':
+                return AxisPalette {
+                    ImVec4 { 0.82f, 0.24f, 0.24f, 1.0f },
+                    ImVec4 { 0.92f, 0.34f, 0.34f, 1.0f },
+                    ImVec4 { 0.68f, 0.18f, 0.18f, 1.0f }
+                };
+            case 'Y':
+                return AxisPalette {
+                    ImVec4 { 0.25f, 0.70f, 0.30f, 1.0f },
+                    ImVec4 { 0.35f, 0.80f, 0.40f, 1.0f },
+                    ImVec4 { 0.18f, 0.56f, 0.22f, 1.0f }
+                };
+            case 'Z':
+            default:
+                return AxisPalette {
+                    ImVec4 { 0.24f, 0.47f, 0.82f, 1.0f },
+                    ImVec4 { 0.34f, 0.57f, 0.92f, 1.0f },
+                    ImVec4 { 0.18f, 0.36f, 0.68f, 1.0f }
+                };
+            }
+        }
+
         const char* PrimitiveMeshToString(PrimitiveMesh primitive)
         {
             switch (primitive)
@@ -42,35 +75,33 @@ namespace Colossus::Editor
 
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2 { 4.0f, 4.0f });
 
-            auto drawAxis = [&](const char* axisLabel, float& value)
+            auto drawAxis = [&](const char* axisLabel, float& value, bool placeNextOnSameLine)
             {
+                const AxisPalette palette = GetAxisPalette(axisLabel);
+                ImGui::PushStyleColor(ImGuiCol_Button, palette.Button);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, palette.ButtonHovered);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, palette.ButtonActive);
                 if (ImGui::Button(axisLabel, ImVec2 { 24.0f, 0.0f }))
                 {
                     value = resetValue;
                     modified = true;
                 }
+                ImGui::PopStyleColor(3);
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(70.0f);
                 if (ImGui::DragFloat(("##" + std::string(axisLabel)).c_str(), &value, 0.05f))
                 {
                     modified = true;
                 }
-                ImGui::SameLine();
+                if (placeNextOnSameLine)
+                {
+                    ImGui::SameLine();
+                }
             };
 
-            drawAxis("X", values.x);
-            drawAxis("Y", values.y);
-            if (ImGui::Button("Z", ImVec2 { 24.0f, 0.0f }))
-            {
-                values.z = resetValue;
-                modified = true;
-            }
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(70.0f);
-            if (ImGui::DragFloat("##Z", &values.z, 0.05f))
-            {
-                modified = true;
-            }
+            drawAxis("X", values.x, true);
+            drawAxis("Y", values.y, true);
+            drawAxis("Z", values.z, false);
 
             ImGui::PopStyleVar();
             ImGui::Columns(1);
