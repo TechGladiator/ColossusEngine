@@ -115,23 +115,25 @@ namespace Colossus
 
             const RECT windowRect
             {
-                .left = state.X,
-                .top = state.Y,
-                .right = state.X + state.Width,
-                .bottom = state.Y + state.Height
+                state.X,
+                state.Y,
+                state.X + state.Width,
+                state.Y + state.Height
             };
 
-            if (IsWindowRectVisibleOnAnyMonitor(windowRect))
+            if (!IsWindowRectVisibleOnAnyMonitor(windowRect))
             {
-                glfwSetWindowPos(window, state.X, state.Y);
-                glfwSetWindowSize(window, state.Width, state.Height);
+                return;
             }
 
-            if (state.Maximized)
-            {
-                const HWND nativeWindow = glfwGetWin32Window(window);
-                ShowWindow(nativeWindow, SW_MAXIMIZE);
-            }
+            WINDOWPLACEMENT placement {};
+            placement.length = sizeof(WINDOWPLACEMENT);
+            placement.flags = 0;
+            placement.showCmd = state.Maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+            placement.rcNormalPosition = windowRect;
+
+            const HWND nativeWindow = glfwGetWin32Window(window);
+            SetWindowPlacement(nativeWindow, &placement);
         }
 
         PersistedWindowState QueryWindowState(GLFWwindow* window)
