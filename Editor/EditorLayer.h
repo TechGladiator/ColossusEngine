@@ -45,6 +45,8 @@ namespace Colossus
         };
 
         bool OnKeyPressed(KeyPressedEvent& event);
+        bool OnMouseScrolled(MouseScrolledEvent& event);
+        bool IsMouseOverViewport() const;
 
         void RequestNewScene();
         void RequestOpenScene(const std::filesystem::path& path);
