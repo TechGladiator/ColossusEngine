@@ -92,7 +92,7 @@ namespace Colossus
         EditorCamera m_EditorCamera;
 
         char m_ScenePathBuffer[260] = "Sandbox/Assets/Scenes/Default.colscene";
-        int m_GizmoOperation = 7;
+        Editor::ViewportTool m_ActiveViewportTool = Editor::ViewportTool::Select;
         bool m_ShowDemoWindow = false;
         UUID m_SelectedAsset;
         SceneState m_SceneState = SceneState::Edit;
