@@ -420,6 +420,7 @@ namespace Colossus::Editor
                     if (ImGui::InputText("Name", parameterName, sizeof(parameterName)))
                     {
                         parameter.Name = parameterName;
+                        modified = true;
                     }
 
                     int parameterType = static_cast<int>(parameter.Type);
@@ -441,6 +442,7 @@ namespace Colossus::Editor
                             parameter.Value = std::string {};
                             break;
                         }
+                        modified = true;
                     }
 
                     switch (parameter.Type)
@@ -451,6 +453,7 @@ namespace Colossus::Editor
                         if (ImGui::DragFloat("Value", &value, 0.05f))
                         {
                             parameter.Value = value;
+                            modified = true;
                         }
                         break;
                     }
@@ -460,6 +463,7 @@ namespace Colossus::Editor
                         if (ImGui::DragInt("Value", &value))
                         {
                             parameter.Value = value;
+                            modified = true;
                         }
                         break;
                     }
@@ -469,6 +473,7 @@ namespace Colossus::Editor
                         if (ImGui::Checkbox("Value", &value))
                         {
                             parameter.Value = value;
+                            modified = true;
                         }
                         break;
                     }
@@ -479,6 +484,7 @@ namespace Colossus::Editor
                         if (ImGui::InputText("Value", valueBuffer, sizeof(valueBuffer)))
                         {
                             parameter.Value = std::string(valueBuffer);
+                            modified = true;
                         }
                         break;
                     }
@@ -487,6 +493,7 @@ namespace Colossus::Editor
                     if (ImGui::Button("Remove Parameter"))
                     {
                         selectionContext.NativeScript()->Parameters.erase(selectionContext.NativeScript()->Parameters.begin() + static_cast<long>(i));
+                        modified = true;
                         ImGui::PopID();
                         break;
                     }
@@ -502,6 +509,7 @@ namespace Colossus::Editor
                     field.Type = NativeScriptFieldType::Float;
                     field.Value = 0.0f;
                     selectionContext.NativeScript()->Parameters.push_back(std::move(field));
+                    modified = true;
                 }
             }
             if (removeComponent)
