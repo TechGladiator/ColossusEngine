@@ -27,6 +27,24 @@ namespace Colossus
 {
     namespace
     {
+#ifdef COLOSSUS_HAS_IMGUIZMO
+        ImGuizmo::OPERATION ToImGuizmoOperation(Editor::ViewportTool tool)
+        {
+            switch (tool)
+            {
+            case Editor::ViewportTool::Translate:
+                return ImGuizmo::TRANSLATE;
+            case Editor::ViewportTool::Rotate:
+                return ImGuizmo::ROTATE;
+            case Editor::ViewportTool::Scale:
+                return ImGuizmo::SCALE;
+            case Editor::ViewportTool::Select:
+            default:
+                return ImGuizmo::TRANSLATE;
+            }
+        }
+#endif
+
         bool DecomposeTransform(const glm::mat4& transform, glm::vec3& translation, glm::vec3& rotation, glm::vec3& scale)
         {
             translation = glm::vec3(transform[3]);
@@ -128,10 +146,14 @@ namespace Colossus
         {
             RequestOpenScene(contentBrowserResult.SceneToOpen);
         }
-        const auto viewportResult = m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId());
+        const auto viewportResult = m_ViewportPanel.OnImGuiRender(m_Framebuffer.GetColorAttachmentRendererId(), m_ActiveViewportTool, allowEditing);
         if (viewportResult.DroppedAsset.Value() != 0)
         {
             CreateEntityFromAsset(viewportResult.DroppedAsset);
+        }
+        if (viewportResult.ToolChanged)
+        {
+            m_ActiveViewportTool = viewportResult.RequestedTool;
         }
         DrawConsole();
         DrawGizmos();
@@ -161,6 +183,15 @@ namespace Colossus
 
         const bool control = Input::IsKeyPressed(GLFW_KEY_LEFT_CONTROL) || Input::IsKeyPressed(GLFW_KEY_RIGHT_CONTROL);
         const bool shift = Input::IsKeyPressed(GLFW_KEY_LEFT_SHIFT) || Input::IsKeyPressed(GLFW_KEY_RIGHT_SHIFT);
+        const bool alt = Input::IsKeyPressed(GLFW_KEY_LEFT_ALT) || Input::IsKeyPressed(GLFW_KEY_RIGHT_ALT);
+        const bool canSwitchViewportTools =
+            m_SceneState == SceneState::Edit &&
+            !control &&
+            !shift &&
+            !alt &&
+            !ImGui::GetIO().WantTextInput &&
+            (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused()) &&
+            !Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT);
 
         switch (event.GetKeyCode())
         {
@@ -215,19 +246,32 @@ namespace Colossus
             FocusSelectedEntity();
             return true;
         case GLFW_KEY_Q:
-            if (!control && !shift)
+            if (canSwitchViewportTools)
             {
-                m_GizmoOperation = 7;
+                m_ActiveViewportTool = Editor::ViewportTool::Select;
+                return true;
             }
             break;
         case GLFW_KEY_W:
-            m_GizmoOperation = 0;
+            if (canSwitchViewportTools)
+            {
+                m_ActiveViewportTool = Editor::ViewportTool::Translate;
+                return true;
+            }
             break;
         case GLFW_KEY_E:
-            m_GizmoOperation = 1;
+            if (canSwitchViewportTools)
+            {
+                m_ActiveViewportTool = Editor::ViewportTool::Rotate;
+                return true;
+            }
             break;
         case GLFW_KEY_R:
-            m_GizmoOperation = 2;
+            if (canSwitchViewportTools)
+            {
+                m_ActiveViewportTool = Editor::ViewportTool::Scale;
+                return true;
+            }
             break;
         default:
             break;
@@ -830,7 +874,15 @@ namespace Colossus
     void EditorLayer::DrawGizmos()
     {
 #ifdef COLOSSUS_HAS_IMGUIZMO
-        if (!m_SelectionContext || m_GizmoOperation == 7 || !m_ViewportPanel.IsHovered() || m_SceneState != SceneState::Edit)
+        if (!m_SelectionContext || m_ActiveViewportTool == Editor::ViewportTool::Select || m_SceneState != SceneState::Edit)
+        {
+            return;
+        }
+
+        const auto& bounds = m_ViewportPanel.GetBounds();
+        const float viewportWidth = bounds[1].x - bounds[0].x;
+        const float viewportHeight = bounds[1].y - bounds[0].y;
+        if (viewportWidth <= 0.0f || viewportHeight <= 0.0f)
         {
             return;
         }
@@ -838,14 +890,13 @@ namespace Colossus
         ImGuizmo::SetOrthographic(false);
         ImGuizmo::SetDrawlist();
 
-        const auto& bounds = m_ViewportPanel.GetBounds();
-        ImGuizmo::SetRect(bounds[0].x, bounds[0].y, bounds[1].x - bounds[0].x, bounds[1].y - bounds[0].y);
+        ImGuizmo::SetRect(bounds[0].x, bounds[0].y, viewportWidth, viewportHeight);
 
         glm::mat4 transform = m_SelectionContext.Transform().GetTransform();
         glm::mat4 view = m_EditorCamera.GetViewMatrix();
         glm::mat4 projection = m_EditorCamera.GetProjection();
 
-        if (ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), static_cast<ImGuizmo::OPERATION>(m_GizmoOperation), ImGuizmo::LOCAL, glm::value_ptr(transform)))
+        if (ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), ToImGuizmoOperation(m_ActiveViewportTool), ImGuizmo::LOCAL, glm::value_ptr(transform)))
         {
             glm::vec3 translation;
             glm::vec3 rotation;
@@ -855,6 +906,7 @@ namespace Colossus
                 m_SelectionContext.Transform().Translation = translation;
                 m_SelectionContext.Transform().Rotation = rotation;
                 m_SelectionContext.Transform().Scale = scale;
+                MarkSceneDirty();
             }
         }
 #endif

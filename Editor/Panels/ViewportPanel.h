@@ -9,16 +9,26 @@
 
 namespace Colossus::Editor
 {
+    enum class ViewportTool
+    {
+        Select = 0,
+        Translate,
+        Rotate,
+        Scale
+    };
+
     struct ViewportResult
     {
         UUID DroppedAsset;
+        bool ToolChanged = false;
+        ViewportTool RequestedTool = ViewportTool::Select;
     };
 
     // Hosts the rendered framebuffer and reports viewport interaction state.
     class ViewportPanel
     {
     public:
-        ViewportResult OnImGuiRender(uint32_t textureId);
+        ViewportResult OnImGuiRender(uint32_t textureId, ViewportTool activeTool, bool allowEditing);
 
         const glm::vec2& GetSize() const { return m_Size; }
         bool IsFocused() const { return m_IsFocused; }
