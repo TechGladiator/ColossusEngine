@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <unordered_set>
 
+void RunSceneSerializerTests();
+
 int main()
 {
     using Colossus::UUID;
@@ -25,6 +27,8 @@ int main()
 
     const UUID generatedUuid;
     assert(generatedUuid.Value() <= UINT64_MAX);
+
+    RunSceneSerializerTests();
 
     return 0;
 }

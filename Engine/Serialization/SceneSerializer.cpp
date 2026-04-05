@@ -66,6 +66,26 @@ namespace YAML
 
 namespace Colossus
 {
+    namespace
+    {
+        std::variant<float, int, bool, std::string> DeserializeNativeScriptValue(const YAML::Node& valueNode, NativeScriptFieldType type)
+        {
+            switch (type)
+            {
+            case NativeScriptFieldType::Float:
+                return valueNode ? valueNode.as<float>() : 0.0f;
+            case NativeScriptFieldType::Int:
+                return valueNode ? valueNode.as<int>() : 0;
+            case NativeScriptFieldType::Bool:
+                return valueNode ? valueNode.as<bool>() : false;
+            case NativeScriptFieldType::String:
+                return valueNode ? valueNode.as<std::string>() : std::string {};
+            }
+
+            return 0.0f;
+        }
+    }
+
     SceneSerializer::SceneSerializer(const Ref<Scene>& scene)
         : m_Scene(scene)
     {
@@ -351,6 +371,18 @@ namespace Colossus
                     entity.NativeScript() = NativeScriptComponent {};
                     entity.NativeScript()->Enabled = nativeScriptNode["Enabled"].as<bool>();
                     entity.NativeScript()->ClassName = nativeScriptNode["ClassName"].as<std::string>();
+                    if (const auto parametersNode = nativeScriptNode["Parameters"]; parametersNode && parametersNode.IsSequence())
+                    {
+                        entity.NativeScript()->Parameters.reserve(parametersNode.size());
+                        for (const auto& parameterNode : parametersNode)
+                        {
+                            NativeScriptField parameter;
+                            parameter.Name = parameterNode["Name"] ? parameterNode["Name"].as<std::string>() : std::string {};
+                            parameter.Type = static_cast<NativeScriptFieldType>(parameterNode["Type"] ? parameterNode["Type"].as<int>() : 0);
+                            parameter.Value = DeserializeNativeScriptValue(parameterNode["Value"], parameter.Type);
+                            entity.NativeScript()->Parameters.push_back(std::move(parameter));
+                        }
+                    }
                 }
             }
         }

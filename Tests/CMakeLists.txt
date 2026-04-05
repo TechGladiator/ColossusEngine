@@ -1,17 +1,18 @@
 set(COLOSSUS_TEST_SOURCES
     UUIDTests.cpp
+    SceneSerializerTests.cpp
 )
 
 add_executable(ColossusEngineTests ${COLOSSUS_TEST_SOURCES})
 
-target_sources(ColossusEngineTests
-    PRIVATE
-        ${PROJECT_SOURCE_DIR}/Engine/Utilities/UUID.cpp
-)
-
 target_include_directories(ColossusEngineTests
     PRIVATE
         ${PROJECT_SOURCE_DIR}
+)
+
+target_link_libraries(ColossusEngineTests
+    PRIVATE
+        Colossus::Engine
 )
 
 add_test(
