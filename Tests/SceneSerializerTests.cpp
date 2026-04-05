@@ -1,8 +1,8 @@
 #include "Engine/Core/Base.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/SceneSerializer.h"
+#include "Tests/TestUtils.h"
 
-#include <cassert>
 #include <filesystem>
 
 namespace
@@ -34,37 +34,37 @@ void RunSceneSerializerTests()
     };
 
     const SceneSerializer serializer(sourceScene);
-    assert(serializer.Serialize(testScenePath));
-    assert(std::filesystem::exists(testScenePath));
+    Require(serializer.Serialize(testScenePath), "Scene serialization should succeed");
+    Require(std::filesystem::exists(testScenePath), "Serialized scene file should exist");
 
     Ref<Scene> loadedScene = CreateRef<Scene>();
     const SceneSerializer loadedSerializer(loadedScene);
-    assert(loadedSerializer.Deserialize(testScenePath));
+    Require(loadedSerializer.Deserialize(testScenePath), "Scene deserialization should succeed");
 
     Entity loadedEntity = loadedScene->GetEntity(entity.GetUUID());
-    assert(loadedEntity);
-    assert(loadedEntity.NativeScript().has_value());
+    Require(static_cast<bool>(loadedEntity), "Deserialized entity should exist");
+    Require(loadedEntity.NativeScript().has_value(), "Deserialized entity should have a native script component");
 
     const auto& nativeScript = *loadedEntity.NativeScript();
-    assert(nativeScript.Enabled);
-    assert(nativeScript.ClassName == "HoverSpin");
-    assert(nativeScript.Parameters.size() == 4);
+    Require(nativeScript.Enabled, "Native script should stay enabled");
+    Require(nativeScript.ClassName == "HoverSpin", "Native script class name should round-trip");
+    Require(nativeScript.Parameters.size() == 4, "Native script parameter count should round-trip");
 
-    assert(nativeScript.Parameters[0].Name == "RotationSpeed");
-    assert(nativeScript.Parameters[0].Type == NativeScriptFieldType::Float);
-    assert(std::get<float>(nativeScript.Parameters[0].Value) == 1.5f);
+    Require(nativeScript.Parameters[0].Name == "RotationSpeed", "First native script parameter name should round-trip");
+    Require(nativeScript.Parameters[0].Type == NativeScriptFieldType::Float, "First native script parameter type should round-trip");
+    Require(std::get<float>(nativeScript.Parameters[0].Value) == 1.5f, "First native script parameter value should round-trip");
 
-    assert(nativeScript.Parameters[1].Name == "HoverCount");
-    assert(nativeScript.Parameters[1].Type == NativeScriptFieldType::Int);
-    assert(std::get<int>(nativeScript.Parameters[1].Value) == 3);
+    Require(nativeScript.Parameters[1].Name == "HoverCount", "Second native script parameter name should round-trip");
+    Require(nativeScript.Parameters[1].Type == NativeScriptFieldType::Int, "Second native script parameter type should round-trip");
+    Require(std::get<int>(nativeScript.Parameters[1].Value) == 3, "Second native script parameter value should round-trip");
 
-    assert(nativeScript.Parameters[2].Name == "EnabledFlag");
-    assert(nativeScript.Parameters[2].Type == NativeScriptFieldType::Bool);
-    assert(std::get<bool>(nativeScript.Parameters[2].Value));
+    Require(nativeScript.Parameters[2].Name == "EnabledFlag", "Third native script parameter name should round-trip");
+    Require(nativeScript.Parameters[2].Type == NativeScriptFieldType::Bool, "Third native script parameter type should round-trip");
+    Require(std::get<bool>(nativeScript.Parameters[2].Value), "Third native script parameter value should round-trip");
 
-    assert(nativeScript.Parameters[3].Name == "Label");
-    assert(nativeScript.Parameters[3].Type == NativeScriptFieldType::String);
-    assert(std::get<std::string>(nativeScript.Parameters[3].Value) == "demo");
+    Require(nativeScript.Parameters[3].Name == "Label", "Fourth native script parameter name should round-trip");
+    Require(nativeScript.Parameters[3].Type == NativeScriptFieldType::String, "Fourth native script parameter type should round-trip");
+    Require(std::get<std::string>(nativeScript.Parameters[3].Value) == "demo", "Fourth native script parameter value should round-trip");
 
     CleanupFile(testScenePath);
 }

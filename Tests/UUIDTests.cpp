@@ -1,6 +1,6 @@
 #include "Engine/Utilities/UUID.h"
+#include "Tests/TestUtils.h"
 
-#include <cassert>
 #include <cstdint>
 #include <unordered_set>
 
@@ -12,21 +12,21 @@ int main()
 
     constexpr uint64_t expectedValue = 1337;
     const UUID explicitUuid(expectedValue);
-    assert(explicitUuid.Value() == expectedValue);
-    assert(static_cast<uint64_t>(explicitUuid) == expectedValue);
+    Require(explicitUuid.Value() == expectedValue, "Explicit UUID should preserve its raw value");
+    Require(static_cast<uint64_t>(explicitUuid) == expectedValue, "UUID conversion operator should preserve its raw value");
 
     const UUID anotherExplicitUuid(expectedValue + 1);
-    assert(explicitUuid != anotherExplicitUuid);
-    assert(explicitUuid < anotherExplicitUuid);
+    Require(explicitUuid != anotherExplicitUuid, "Distinct UUID values should compare as different");
+    Require(explicitUuid < anotherExplicitUuid, "UUID ordering should follow the wrapped integer");
 
     std::unordered_set<UUID> uuidSet;
     uuidSet.emplace(explicitUuid);
     uuidSet.emplace(anotherExplicitUuid);
-    assert(uuidSet.contains(explicitUuid));
-    assert(uuidSet.contains(anotherExplicitUuid));
+    Require(uuidSet.contains(explicitUuid), "UUID hash support should find the first inserted value");
+    Require(uuidSet.contains(anotherExplicitUuid), "UUID hash support should find the second inserted value");
 
     const UUID generatedUuid;
-    assert(generatedUuid.Value() <= UINT64_MAX);
+    Require(generatedUuid.Value() <= UINT64_MAX, "Generated UUID should fit in uint64_t");
 
     RunSceneSerializerTests();
 
