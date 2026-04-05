@@ -144,6 +144,26 @@ namespace Colossus::Editor
             ImGui::PopID();
             return open;
         }
+
+        bool DrawConstraintToggle(const char* label, RigidbodyConstraints& constraints, RigidbodyConstraints flag)
+        {
+            bool enabled = HasRigidbodyConstraint(constraints, flag);
+            if (!ImGui::Checkbox(label, &enabled))
+            {
+                return false;
+            }
+
+            if (enabled)
+            {
+                constraints |= flag;
+            }
+            else
+            {
+                constraints &= ~flag;
+            }
+
+            return true;
+        }
     }
 
     bool InspectorPanel::OnImGuiRender(Entity selectionContext, AssetManager& assetManager, UUID selectedAsset, bool allowEditing)
@@ -308,12 +328,19 @@ namespace Colossus::Editor
             removeComponent = false;
             if (selectionContext.Rigidbody().has_value() && DrawComponentHeader("Rigidbody", allowEditing, removeComponent))
             {
-                ImGui::TextDisabled("Placeholder physics integration");
+                ImGui::TextDisabled("Simulated at a fixed 60 Hz runtime step");
                 modified |= ImGui::Checkbox("Enabled", &selectionContext.Rigidbody()->Enabled);
                 modified |= ImGui::Checkbox("Dynamic", &selectionContext.Rigidbody()->Dynamic);
                 modified |= ImGui::Checkbox("Use Gravity", &selectionContext.Rigidbody()->UseGravity);
                 modified |= ImGui::DragFloat("Mass", &selectionContext.Rigidbody()->Mass, 0.05f, 0.01f, 100.0f);
                 modified |= DrawVec3Control("Velocity", selectionContext.Rigidbody()->Velocity);
+                ImGui::SeparatorText("Constraints");
+                modified |= DrawConstraintToggle("Freeze Position X", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezePositionX);
+                modified |= DrawConstraintToggle("Freeze Position Y", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezePositionY);
+                modified |= DrawConstraintToggle("Freeze Position Z", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezePositionZ);
+                modified |= DrawConstraintToggle("Freeze Rotation X", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezeRotationX);
+                modified |= DrawConstraintToggle("Freeze Rotation Y", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezeRotationY);
+                modified |= DrawConstraintToggle("Freeze Rotation Z", selectionContext.Rigidbody()->Constraints, RigidbodyConstraints::FreezeRotationZ);
             }
             if (removeComponent)
             {
@@ -324,10 +351,15 @@ namespace Colossus::Editor
             removeComponent = false;
             if (selectionContext.BoxCollider().has_value() && DrawComponentHeader("Box Collider", allowEditing, removeComponent))
             {
-                ImGui::TextDisabled("No collision solver yet");
+                ImGui::TextDisabled("Overlap events only; no collision resolution yet");
                 modified |= DrawVec3Control("Half Extents", selectionContext.BoxCollider()->HalfExtents, 0.5f);
                 modified |= DrawVec3Control("Offset", selectionContext.BoxCollider()->Offset);
-                modified |= ImGui::Checkbox("Is Trigger", &selectionContext.BoxCollider()->IsTrigger);
+                int colliderMode = selectionContext.BoxCollider()->IsTrigger ? 1 : 0;
+                if (ImGui::Combo("Mode", &colliderMode, "Solid\0Trigger\0"))
+                {
+                    selectionContext.BoxCollider()->IsTrigger = colliderMode == 1;
+                    modified = true;
+                }
             }
             if (removeComponent)
             {

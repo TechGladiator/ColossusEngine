@@ -24,6 +24,8 @@ namespace Colossus
         virtual void OnCreate() {}
         virtual void OnDestroy() {}
         virtual void OnUpdate(Timestep) {}
+        virtual void OnCollisionEnter(Entity) {}
+        virtual void OnCollisionExit(Entity) {}
 
     protected:
         float GetFloatParameter(const std::string& name, float defaultValue) const;
@@ -58,11 +60,14 @@ namespace Colossus
         void OnRuntimeStart(Scene& scene);
         void UpdateScene(Scene& scene, Timestep timestep);
         void OnRuntimeStop(Scene& scene);
+        void DispatchCollisionEnter(Entity entity, Entity other);
+        void DispatchCollisionExit(Entity entity, Entity other);
 
     private:
         void RegisterBuiltInScripts();
         void DestroyScriptInstance(Entity entity);
         NativeScriptInstance* CreateScriptInstance(Entity entity, NativeScriptComponent& script);
+        NativeScriptInstance* EnsureScriptInstance(Entity entity, NativeScriptComponent& script);
 
         std::unordered_map<std::string, NativeScriptFactory> m_ScriptFactories;
         std::unordered_set<UUID> m_LoggedBindingErrors;

@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -85,6 +86,52 @@ namespace Colossus
         float Speed = 1.0f;
     };
 
+    enum class RigidbodyConstraints : uint32_t
+    {
+        None = 0,
+        FreezePositionX = 1 << 0,
+        FreezePositionY = 1 << 1,
+        FreezePositionZ = 1 << 2,
+        FreezeRotationX = 1 << 3,
+        FreezeRotationY = 1 << 4,
+        FreezeRotationZ = 1 << 5
+    };
+
+    inline constexpr RigidbodyConstraints operator|(RigidbodyConstraints left, RigidbodyConstraints right)
+    {
+        using Underlying = std::underlying_type_t<RigidbodyConstraints>;
+        return static_cast<RigidbodyConstraints>(static_cast<Underlying>(left) | static_cast<Underlying>(right));
+    }
+
+    inline constexpr RigidbodyConstraints operator&(RigidbodyConstraints left, RigidbodyConstraints right)
+    {
+        using Underlying = std::underlying_type_t<RigidbodyConstraints>;
+        return static_cast<RigidbodyConstraints>(static_cast<Underlying>(left) & static_cast<Underlying>(right));
+    }
+
+    inline constexpr RigidbodyConstraints operator~(RigidbodyConstraints value)
+    {
+        using Underlying = std::underlying_type_t<RigidbodyConstraints>;
+        return static_cast<RigidbodyConstraints>(~static_cast<Underlying>(value));
+    }
+
+    inline constexpr RigidbodyConstraints& operator|=(RigidbodyConstraints& left, RigidbodyConstraints right)
+    {
+        left = left | right;
+        return left;
+    }
+
+    inline constexpr RigidbodyConstraints& operator&=(RigidbodyConstraints& left, RigidbodyConstraints right)
+    {
+        left = left & right;
+        return left;
+    }
+
+    inline constexpr bool HasRigidbodyConstraint(RigidbodyConstraints constraints, RigidbodyConstraints flag)
+    {
+        return (constraints & flag) != RigidbodyConstraints::None;
+    }
+
     struct RigidbodyComponent
     {
         bool Enabled = true;
@@ -92,6 +139,7 @@ namespace Colossus
         bool UseGravity = false;
         float Mass = 1.0f;
         glm::vec3 Velocity { 0.0f, 0.0f, 0.0f };
+        RigidbodyConstraints Constraints = RigidbodyConstraints::None;
     };
 
     struct BoxColliderComponent

@@ -32,6 +32,17 @@ void RunSceneSerializerTests()
         NativeScriptField { "EnabledFlag", NativeScriptFieldType::Bool, true },
         NativeScriptField { "Label", NativeScriptFieldType::String, std::string("demo") }
     };
+    entity.Rigidbody() = RigidbodyComponent {};
+    entity.Rigidbody()->Enabled = true;
+    entity.Rigidbody()->Dynamic = true;
+    entity.Rigidbody()->UseGravity = true;
+    entity.Rigidbody()->Mass = 2.5f;
+    entity.Rigidbody()->Velocity = { 1.0f, -2.0f, 3.0f };
+    entity.Rigidbody()->Constraints = RigidbodyConstraints::FreezePositionY | RigidbodyConstraints::FreezeRotationZ;
+    entity.BoxCollider() = BoxColliderComponent {};
+    entity.BoxCollider()->HalfExtents = { 0.75f, 1.25f, 0.5f };
+    entity.BoxCollider()->Offset = { 0.1f, 0.2f, -0.3f };
+    entity.BoxCollider()->IsTrigger = true;
 
     const SceneSerializer serializer(sourceScene);
     Require(serializer.Serialize(testScenePath), "Scene serialization should succeed");
@@ -44,8 +55,12 @@ void RunSceneSerializerTests()
     Entity loadedEntity = loadedScene->GetEntity(entity.GetUUID());
     Require(static_cast<bool>(loadedEntity), "Deserialized entity should exist");
     Require(loadedEntity.NativeScript().has_value(), "Deserialized entity should have a native script component");
+    Require(loadedEntity.Rigidbody().has_value(), "Deserialized entity should have a rigidbody component");
+    Require(loadedEntity.BoxCollider().has_value(), "Deserialized entity should have a box collider component");
 
     const auto& nativeScript = *loadedEntity.NativeScript();
+    const auto& rigidbody = *loadedEntity.Rigidbody();
+    const auto& boxCollider = *loadedEntity.BoxCollider();
     Require(nativeScript.Enabled, "Native script should stay enabled");
     Require(nativeScript.ClassName == "HoverSpin", "Native script class name should round-trip");
     Require(nativeScript.Parameters.size() == 4, "Native script parameter count should round-trip");
@@ -65,6 +80,18 @@ void RunSceneSerializerTests()
     Require(nativeScript.Parameters[3].Name == "Label", "Fourth native script parameter name should round-trip");
     Require(nativeScript.Parameters[3].Type == NativeScriptFieldType::String, "Fourth native script parameter type should round-trip");
     Require(std::get<std::string>(nativeScript.Parameters[3].Value) == "demo", "Fourth native script parameter value should round-trip");
+
+    Require(rigidbody.Enabled, "Rigidbody enabled state should round-trip");
+    Require(rigidbody.Dynamic, "Rigidbody dynamic state should round-trip");
+    Require(rigidbody.UseGravity, "Rigidbody gravity state should round-trip");
+    Require(rigidbody.Mass == 2.5f, "Rigidbody mass should round-trip");
+    Require(rigidbody.Velocity.x == 1.0f && rigidbody.Velocity.y == -2.0f && rigidbody.Velocity.z == 3.0f, "Rigidbody velocity should round-trip");
+    Require(HasRigidbodyConstraint(rigidbody.Constraints, RigidbodyConstraints::FreezePositionY), "Rigidbody position constraint should round-trip");
+    Require(HasRigidbodyConstraint(rigidbody.Constraints, RigidbodyConstraints::FreezeRotationZ), "Rigidbody rotation constraint should round-trip");
+
+    Require(boxCollider.HalfExtents.x == 0.75f && boxCollider.HalfExtents.y == 1.25f && boxCollider.HalfExtents.z == 0.5f, "Box collider extents should round-trip");
+    Require(boxCollider.Offset.x == 0.1f && boxCollider.Offset.y == 0.2f && boxCollider.Offset.z == -0.3f, "Box collider offset should round-trip");
+    Require(boxCollider.IsTrigger, "Box collider trigger mode should round-trip");
 
     CleanupFile(testScenePath);
 }

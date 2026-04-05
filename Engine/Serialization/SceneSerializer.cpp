@@ -175,6 +175,7 @@ namespace Colossus
                 out << YAML::Key << "UseGravity" << YAML::Value << data->Rigidbody->UseGravity;
                 out << YAML::Key << "Mass" << YAML::Value << data->Rigidbody->Mass;
                 out << YAML::Key << "Velocity" << YAML::Value << data->Rigidbody->Velocity;
+                out << YAML::Key << "Constraints" << YAML::Value << static_cast<uint32_t>(data->Rigidbody->Constraints);
                 out << YAML::EndMap;
             }
 
@@ -338,6 +339,10 @@ namespace Colossus
                     entity.Rigidbody()->UseGravity = rigidbodyNode["UseGravity"].as<bool>();
                     entity.Rigidbody()->Mass = rigidbodyNode["Mass"].as<float>();
                     entity.Rigidbody()->Velocity = rigidbodyNode["Velocity"].as<glm::vec3>();
+                    if (rigidbodyNode["Constraints"])
+                    {
+                        entity.Rigidbody()->Constraints = static_cast<RigidbodyConstraints>(rigidbodyNode["Constraints"].as<uint32_t>());
+                    }
                 }
 
                 if (const auto colliderNode = entityNode["BoxCollider"])

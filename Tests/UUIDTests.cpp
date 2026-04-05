@@ -5,6 +5,7 @@
 #include <unordered_set>
 
 void RunSceneSerializerTests();
+void RunPhysicsSystemTests();
 
 int main()
 {
@@ -29,6 +30,7 @@ int main()
     Require(generatedUuid.Value() <= UINT64_MAX, "Generated UUID should fit in uint64_t");
 
     RunSceneSerializerTests();
+    RunPhysicsSystemTests();
 
     return 0;
 }

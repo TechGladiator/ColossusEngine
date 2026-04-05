@@ -163,10 +163,23 @@ namespace Colossus
         return names;
     }
 
-    void ScriptingSystem::OnRuntimeStart(Scene&)
+    void ScriptingSystem::OnRuntimeStart(Scene& scene)
     {
         m_RuntimeActive = true;
         m_LoggedBindingErrors.clear();
+
+        for (const UUID id : scene.GetEntityOrder())
+        {
+            Entity entity = scene.GetEntity(id);
+            if (!entity || !entity.NativeScript().has_value())
+            {
+                continue;
+            }
+
+            auto& script = *entity.NativeScript();
+            DestroyScriptInstance(entity);
+            EnsureScriptInstance(entity, script);
+        }
     }
 
     NativeScriptInstance* ScriptingSystem::CreateScriptInstance(Entity entity, NativeScriptComponent& script)
@@ -204,6 +217,46 @@ namespace Colossus
         return script.RuntimeInstance;
     }
 
+    NativeScriptInstance* ScriptingSystem::EnsureScriptInstance(Entity entity, NativeScriptComponent& script)
+    {
+        if (!m_RuntimeActive || !script.Enabled)
+        {
+            return nullptr;
+        }
+
+        if (script.RuntimeInstance != nullptr)
+        {
+            return script.RuntimeInstance;
+        }
+
+        NativeScriptInstance* instance = CreateScriptInstance(entity, script);
+        if (instance == nullptr)
+        {
+            return nullptr;
+        }
+
+        try
+        {
+            instance->OnCreate();
+        }
+        catch (const std::exception& exception)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate exception: " + std::string(exception.what()));
+            delete script.RuntimeInstance;
+            script.RuntimeInstance = nullptr;
+            return nullptr;
+        }
+        catch (...)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate failed with unknown exception.");
+            delete script.RuntimeInstance;
+            script.RuntimeInstance = nullptr;
+            return nullptr;
+        }
+
+        return script.RuntimeInstance;
+    }
+
     void ScriptingSystem::DestroyScriptInstance(Entity entity)
     {
         if (!entity || !entity.NativeScript().has_value())
@@ -234,6 +287,62 @@ namespace Colossus
         script.RuntimeInstance = nullptr;
     }
 
+    void ScriptingSystem::DispatchCollisionEnter(Entity entity, Entity other)
+    {
+        if (!m_RuntimeActive || !entity || !entity.NativeScript().has_value())
+        {
+            return;
+        }
+
+        auto& script = *entity.NativeScript();
+        NativeScriptInstance* instance = EnsureScriptInstance(entity, script);
+        if (instance == nullptr)
+        {
+            return;
+        }
+
+        try
+        {
+            instance->OnCollisionEnter(other);
+        }
+        catch (const std::exception& exception)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionEnter exception: " + std::string(exception.what()));
+        }
+        catch (...)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionEnter failed with unknown exception.");
+        }
+    }
+
+    void ScriptingSystem::DispatchCollisionExit(Entity entity, Entity other)
+    {
+        if (!m_RuntimeActive || !entity || !entity.NativeScript().has_value())
+        {
+            return;
+        }
+
+        auto& script = *entity.NativeScript();
+        NativeScriptInstance* instance = EnsureScriptInstance(entity, script);
+        if (instance == nullptr)
+        {
+            return;
+        }
+
+        try
+        {
+            instance->OnCollisionExit(other);
+        }
+        catch (const std::exception& exception)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionExit exception: " + std::string(exception.what()));
+        }
+        catch (...)
+        {
+            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionExit failed with unknown exception.");
+        }
+    }
+
     void ScriptingSystem::UpdateScene(Scene& scene, Timestep timestep)
     {
         if (!m_RuntimeActive)
@@ -256,37 +365,15 @@ namespace Colossus
                 continue;
             }
 
-            if (script.RuntimeInstance == nullptr)
+            NativeScriptInstance* instance = EnsureScriptInstance(entity, script);
+            if (instance == nullptr)
             {
-                NativeScriptInstance* instance = CreateScriptInstance(entity, script);
-                if (instance == nullptr)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    instance->OnCreate();
-                }
-                catch (const std::exception& exception)
-                {
-                    COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate exception: " + std::string(exception.what()));
-                    delete script.RuntimeInstance;
-                    script.RuntimeInstance = nullptr;
-                    continue;
-                }
-                catch (...)
-                {
-                    COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate failed with unknown exception.");
-                    delete script.RuntimeInstance;
-                    script.RuntimeInstance = nullptr;
-                    continue;
-                }
+                continue;
             }
 
             try
             {
-                script.RuntimeInstance->OnUpdate(timestep);
+                instance->OnUpdate(timestep);
             }
             catch (const std::exception& exception)
             {

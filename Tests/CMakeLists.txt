@@ -1,5 +1,6 @@
 set(COLOSSUS_TEST_SOURCES
     UUIDTests.cpp
+    PhysicsSystemTests.cpp
     SceneSerializerTests.cpp
 )
 
