@@ -1,0 +1,181 @@
+Scene: Colossus Scene
+Entities:
+  - Entity: 2001
+    Tag: Arena Camera
+    Transform:
+      Translation: [0.0, 9.0, 9.5]
+      Rotation: [-0.75, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    Camera:
+      Primary: true
+      FieldOfView: 50.0
+      NearClip: 0.1
+      FarClip: 250.0
+  - Entity: 2002
+    Tag: Gloom Sun
+    Transform:
+      Translation: [0.0, 0.0, 0.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    Light:
+      Type: 0
+      Color: [0.85, 0.88, 1.0]
+      Intensity: 0.85
+      Direction: [-0.2, -1.0, -0.4]
+      Range: 25.0
+  - Entity: 2003
+    Tag: Ashen Floor
+    Transform:
+      Translation: [0.0, -0.5, 0.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [20.0, 1.0, 20.0]
+    MeshRenderer:
+      Primitive: 1
+      MeshAsset: 0
+      AlbedoTextureAsset: 0
+      AlbedoColor: [0.16, 0.16, 0.18, 1.0]
+    Rigidbody:
+      Enabled: true
+      Dynamic: false
+      UseGravity: false
+      Mass: 1.0
+      Velocity: [0.0, 0.0, 0.0]
+    BoxCollider:
+      HalfExtents: [0.5, 0.5, 0.5]
+      Offset: [0.0, 0.0, 0.0]
+      IsTrigger: false
+  - Entity: 2004
+    Tag: Player Knight
+    Transform:
+      Translation: [0.0, 0.5, 0.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [0.9, 1.4, 0.9]
+    MeshRenderer:
+      Primitive: 0
+      MeshAsset: 0
+      AlbedoTextureAsset: 0
+      AlbedoColor: [0.65, 0.65, 0.72, 1.0]
+    Rigidbody:
+      Enabled: true
+      Dynamic: true
+      UseGravity: false
+      Mass: 1.0
+      Velocity: [0.0, 0.0, 0.0]
+      Constraints: 2
+    BoxCollider:
+      HalfExtents: [0.4, 0.6, 0.4]
+      Offset: [0.0, 0.0, 0.0]
+      IsTrigger: false
+    NativeScript:
+      Enabled: true
+      ClassName: SoulsPlayerController
+      Parameters:
+        - Name: MoveSpeed
+          Type: 0
+          Value: 4.5
+        - Name: DodgeSpeed
+          Type: 0
+          Value: 10.5
+        - Name: DodgeDuration
+          Type: 0
+          Value: 0.2
+        - Name: AttackDuration
+          Type: 0
+          Value: 0.35
+  - Entity: 2005
+    Tag: Hollow Vanguard A
+    Transform:
+      Translation: [4.0, 0.5, 3.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [0.95, 1.1, 0.95]
+    MeshRenderer:
+      Primitive: 0
+      MeshAsset: 0
+      AlbedoTextureAsset: 0
+      AlbedoColor: [0.45, 0.2, 0.2, 1.0]
+    Rigidbody:
+      Enabled: true
+      Dynamic: true
+      UseGravity: false
+      Mass: 1.0
+      Velocity: [0.0, 0.0, 0.0]
+      Constraints: 2
+    BoxCollider:
+      HalfExtents: [0.45, 0.55, 0.45]
+      Offset: [0.0, 0.0, 0.0]
+      IsTrigger: false
+    NativeScript:
+      Enabled: true
+      ClassName: SoulsEnemyKnight
+      Parameters:
+        - Name: ChaseSpeed
+          Type: 0
+          Value: 2.6
+        - Name: LungeStrength
+          Type: 0
+          Value: 4.4
+  - Entity: 2006
+    Tag: Hollow Vanguard B
+    Transform:
+      Translation: [-4.0, 0.5, -2.8]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [0.95, 1.1, 0.95]
+    MeshRenderer:
+      Primitive: 0
+      MeshAsset: 0
+      AlbedoTextureAsset: 0
+      AlbedoColor: [0.45, 0.2, 0.2, 1.0]
+    Rigidbody:
+      Enabled: true
+      Dynamic: true
+      UseGravity: false
+      Mass: 1.0
+      Velocity: [0.0, 0.0, 0.0]
+      Constraints: 2
+    BoxCollider:
+      HalfExtents: [0.45, 0.55, 0.45]
+      Offset: [0.0, 0.0, 0.0]
+      IsTrigger: false
+    NativeScript:
+      Enabled: true
+      ClassName: SoulsEnemyKnight
+      Parameters:
+        - Name: ChaseSpeed
+          Type: 0
+          Value: 2.1
+        - Name: LungeStrength
+          Type: 0
+          Value: 5.0
+  - Entity: 2007
+    Tag: Bonfire Core
+    Transform:
+      Translation: [0.0, 0.8, -5.0]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [0.65, 0.65, 0.65]
+    MeshRenderer:
+      Primitive: 2
+      MeshAsset: 0
+      AlbedoTextureAsset: 0
+      AlbedoColor: [1.0, 0.55, 0.2, 1.0]
+    NativeScript:
+      Enabled: true
+      ClassName: HoverSpin
+      Parameters:
+        - Name: RotationSpeed
+          Type: 0
+          Value: 2.2
+        - Name: HoverAmplitude
+          Type: 0
+          Value: 0.25
+        - Name: HoverFrequency
+          Type: 0
+          Value: 2.4
+  - Entity: 2008
+    Tag: Audio Listener
+    Transform:
+      Translation: [0.0, 9.0, 9.5]
+      Rotation: [0.0, 0.0, 0.0]
+      Scale: [1.0, 1.0, 1.0]
+    AudioListener:
+      Primary: true
+      MasterGain: 1.0
