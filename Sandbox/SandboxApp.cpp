@@ -29,7 +29,7 @@ namespace Colossus
 
             m_Scene = CreateRef<Scene>();
             SceneSerializer serializer(m_Scene);
-            if (!serializer.Deserialize(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Sandbox/Assets/Scenes/Default.colscene"))
+            if (!serializer.Deserialize(std::filesystem::path(COLOSSUS_PROJECT_ROOT) / "Sandbox/Assets/Scenes/DarkSoulsPrototype.colscene"))
             {
                 Entity camera = m_Scene->CreateEntity("Sandbox Camera");
                 camera.Camera() = CameraComponent {};

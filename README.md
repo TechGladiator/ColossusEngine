@@ -44,6 +44,26 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 - built-in native behavior registry for quick runtime tests
 - editor inspector support for all new Phase 3 components
 
+## Dark Souls-Inspired Sandbox Prototype
+
+The sandbox now boots into `Sandbox/Assets/Scenes/DarkSoulsPrototype.colscene`, a combat-focused micro vertical slice that demonstrates how far the current runtime systems can already be pushed without introducing a separate gameplay framework.
+
+### What It Demonstrates
+
+- scripted player controller with movement, dodge bursts, and attack-state feedback
+- enemy behaviors implemented as native scripts with collision-driven lunge reactions
+- fixed-timestep rigidbody motion and collider overlap events driving script callbacks
+- scene-authored atmosphere setup (directional light, arena floor, bonfire prop)
+- serialized tuning values for script parameters that can be edited from the inspector
+
+### Sandbox Controls
+
+- `W / A / S / D`: move the player knight
+- `Space`: dodge burst
+- `Left Mouse`: attack pulse (visualized through emissive color shift)
+
+This is intentionally a **prototype slice**, not a full commercial Soulslike implementation; the goal is to showcase the current engine architecture and editor workflow in a recognizable, gameplay-forward format.
+
 ## Current Phase 4 Progress
 
 - instance-backed native script lifecycle with `OnCreate`, `OnDestroy`, `OnUpdate`, `OnCollisionEnter`, and `OnCollisionExit`
