@@ -103,5 +103,6 @@ namespace Colossus
         LogLevel m_ConsoleFilterLevel = LogLevel::Trace;
         bool m_ConsoleAutoScroll = true;
         std::size_t m_LastVisibleConsoleEntryCount = 0;
+        bool m_IsUsingGizmo = false;
     };
 }

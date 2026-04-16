@@ -189,8 +189,10 @@ namespace Colossus::Editor
         ViewportResult result;
         ImGui::Begin("Viewport");
 
+        m_DrawList = ImGui::GetWindowDrawList();
         m_IsFocused = ImGui::IsWindowFocused();
         m_IsHovered = ImGui::IsWindowHovered();
+        m_IsContentHovered = false;
 
         const ImVec2 cursorPosition = ImGui::GetCursorPos();
         const ImVec2 windowPosition = ImGui::GetWindowPos();
@@ -200,6 +202,7 @@ namespace Colossus::Editor
         m_Bounds[1] = { m_Bounds[0].x + m_Size.x, m_Bounds[0].y + m_Size.y };
 
         ImGui::Image(reinterpret_cast<void*>(static_cast<uint64_t>(textureId)), availableRegion, ImVec2 { 0.0f, 1.0f }, ImVec2 { 1.0f, 0.0f });
+        m_IsContentHovered = ImGui::IsItemHovered();
         if (ImGui::BeginDragDropTarget())
         {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(AssetPayloadType))

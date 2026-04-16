@@ -102,7 +102,7 @@ namespace Colossus
             m_EditorCamera.SetViewportSize(viewportSize.x, viewportSize.y);
         }
 
-        m_EditorCamera.OnUpdate(timestep, m_ViewportPanel.IsHovered() && m_SceneState == SceneState::Edit);
+        m_EditorCamera.OnUpdate(timestep, m_ViewportPanel.IsContentHovered() && !m_IsUsingGizmo && m_SceneState == SceneState::Edit);
 
         Ref<Scene> scene = GetActiveScene();
         if (m_SceneState == SceneState::Play && scene != nullptr)
@@ -191,6 +191,7 @@ namespace Colossus
             !alt &&
             !ImGui::GetIO().WantTextInput &&
             (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused()) &&
+            !m_IsUsingGizmo &&
             !Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT);
 
         switch (event.GetKeyCode())
@@ -282,7 +283,7 @@ namespace Colossus
 
     bool EditorLayer::OnMouseScrolled(MouseScrolledEvent& event)
     {
-        if (m_SceneState != SceneState::Edit || !IsMouseOverViewport())
+        if (m_SceneState != SceneState::Edit || m_IsUsingGizmo || !IsMouseOverViewport())
         {
             return false;
         }
@@ -874,7 +875,15 @@ namespace Colossus
     void EditorLayer::DrawGizmos()
     {
 #ifdef COLOSSUS_HAS_IMGUIZMO
+        m_IsUsingGizmo = false;
+
         if (!m_SelectionContext || m_ActiveViewportTool == Editor::ViewportTool::Select || m_SceneState != SceneState::Edit)
+        {
+            return;
+        }
+
+        ImDrawList* drawList = m_ViewportPanel.GetDrawList();
+        if (drawList == nullptr)
         {
             return;
         }
@@ -888,8 +897,9 @@ namespace Colossus
         }
 
         ImGuizmo::SetOrthographic(false);
-        ImGuizmo::SetDrawlist();
+        ImGuizmo::SetDrawlist(drawList);
 
+        drawList->PushClipRect(ImVec2(bounds[0].x, bounds[0].y), ImVec2(bounds[1].x, bounds[1].y), true);
         ImGuizmo::SetRect(bounds[0].x, bounds[0].y, viewportWidth, viewportHeight);
 
         glm::mat4 transform = m_SelectionContext.Transform().GetTransform();
@@ -909,6 +919,9 @@ namespace Colossus
                 MarkSceneDirty();
             }
         }
+
+        m_IsUsingGizmo = ImGuizmo::IsUsing();
+        drawList->PopClipRect();
 #endif
     }
 
