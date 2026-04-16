@@ -3,10 +3,12 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <limits>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <imgui.h>
+#include <glm/geometric.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -73,6 +75,46 @@ namespace Colossus
 
             rotation = glm::eulerAngles(glm::quat_cast(rotationMatrix));
             return true;
+        }
+
+        bool IntersectRayAabb(const glm::vec3& origin, const glm::vec3& direction, const glm::vec3& boundsMin, const glm::vec3& boundsMax, float& distance)
+        {
+            constexpr float epsilon = 1e-6f;
+            float nearDistance = 0.0f;
+            float farDistance = std::numeric_limits<float>::max();
+
+            for (int axis = 0; axis < 3; ++axis)
+            {
+                const float rayOrigin = origin[axis];
+                const float rayDirection = direction[axis];
+
+                if (std::abs(rayDirection) <= epsilon)
+                {
+                    if (rayOrigin < boundsMin[axis] || rayOrigin > boundsMax[axis])
+                    {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                float axisNear = (boundsMin[axis] - rayOrigin) / rayDirection;
+                float axisFar = (boundsMax[axis] - rayOrigin) / rayDirection;
+                if (axisNear > axisFar)
+                {
+                    std::swap(axisNear, axisFar);
+                }
+
+                nearDistance = glm::max(nearDistance, axisNear);
+                farDistance = glm::min(farDistance, axisFar);
+                if (nearDistance > farDistance)
+                {
+                    return false;
+                }
+            }
+
+            distance = nearDistance >= 0.0f ? nearDistance : farDistance;
+            return distance >= 0.0f;
         }
     }
 
@@ -170,6 +212,7 @@ namespace Colossus
     void EditorLayer::OnEvent(Event& event)
     {
         EventDispatcher dispatcher(event);
+        dispatcher.Dispatch<MouseButtonPressedEvent>([this](MouseButtonPressedEvent& e) { return OnMouseButtonPressed(e); });
         dispatcher.Dispatch<MouseScrolledEvent>([this](MouseScrolledEvent& e) { return OnMouseScrolled(e); });
         dispatcher.Dispatch<KeyPressedEvent>([this](KeyPressedEvent& e) { return OnKeyPressed(e); });
     }
@@ -292,6 +335,28 @@ namespace Colossus
         return event.Handled;
     }
 
+    bool EditorLayer::OnMouseButtonPressed(MouseButtonPressedEvent& event)
+    {
+        if (event.GetMouseButton() != GLFW_MOUSE_BUTTON_LEFT)
+        {
+            return false;
+        }
+
+        if (m_SceneState != SceneState::Edit ||
+            !m_ViewportPanel.IsContentHovered() ||
+            !IsMouseOverViewport() ||
+            m_IsUsingGizmo ||
+            m_IsHoveringGizmo ||
+            Input::IsKeyPressed(GLFW_KEY_LEFT_ALT) ||
+            Input::IsKeyPressed(GLFW_KEY_RIGHT_ALT) ||
+            Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT))
+        {
+            return false;
+        }
+
+        return PickViewportSelection();
+    }
+
     bool EditorLayer::IsMouseOverViewport() const
     {
         const glm::vec2 viewportSize = m_ViewportPanel.GetSize();
@@ -304,6 +369,95 @@ namespace Colossus
         const glm::vec2 mousePosition = Input::GetMousePosition();
         return mousePosition.x >= bounds[0].x && mousePosition.x <= bounds[1].x &&
             mousePosition.y >= bounds[0].y && mousePosition.y <= bounds[1].y;
+    }
+
+    bool EditorLayer::PickViewportSelection()
+    {
+        Ref<Scene> scene = GetActiveScene();
+        if (scene == nullptr)
+        {
+            return false;
+        }
+
+        const auto& bounds = m_ViewportPanel.GetBounds();
+        const float viewportWidth = bounds[1].x - bounds[0].x;
+        const float viewportHeight = bounds[1].y - bounds[0].y;
+        if (viewportWidth <= 0.0f || viewportHeight <= 0.0f)
+        {
+            return false;
+        }
+
+        const glm::vec2 mousePosition = Input::GetMousePosition();
+        const float normalizedX = ((mousePosition.x - bounds[0].x) / viewportWidth) * 2.0f - 1.0f;
+        const float normalizedY = 1.0f - ((mousePosition.y - bounds[0].y) / viewportHeight) * 2.0f;
+
+        const glm::mat4 inverseViewProjection = glm::inverse(m_EditorCamera.GetProjection() * m_EditorCamera.GetViewMatrix());
+        glm::vec4 nearPoint = inverseViewProjection * glm::vec4(normalizedX, normalizedY, -1.0f, 1.0f);
+        glm::vec4 farPoint = inverseViewProjection * glm::vec4(normalizedX, normalizedY, 1.0f, 1.0f);
+        if (std::abs(nearPoint.w) <= 0.0001f || std::abs(farPoint.w) <= 0.0001f)
+        {
+            return false;
+        }
+
+        nearPoint /= nearPoint.w;
+        farPoint /= farPoint.w;
+
+        const glm::vec3 rayOrigin = glm::vec3(nearPoint);
+        const glm::vec3 rayDirection = glm::normalize(glm::vec3(farPoint - nearPoint));
+
+        Entity hitEntity;
+        float closestHitDistance = std::numeric_limits<float>::max();
+
+        for (const UUID id : scene->GetEntityOrder())
+        {
+            const SceneEntityData* data = scene->TryGetEntityData(id);
+            if (data == nullptr || !data->MeshRenderer.has_value())
+            {
+                continue;
+            }
+
+            glm::vec3 boundsMin(-0.5f);
+            glm::vec3 boundsMax(0.5f);
+            if (Ref<Mesh> mesh = m_AssetManager.GetMesh(data->MeshRenderer->MeshAsset))
+            {
+                boundsMin = mesh->GetBoundsMin();
+                boundsMax = mesh->GetBoundsMax();
+            }
+            else if (data->MeshRenderer->Primitive == PrimitiveMesh::Plane)
+            {
+                boundsMin = { -0.5f, -0.01f, -0.5f };
+                boundsMax = { 0.5f, 0.01f, 0.5f };
+            }
+
+            const glm::mat4 model = data->Transform.GetTransform();
+            const glm::mat4 inverseModel = glm::inverse(model);
+
+            const glm::vec3 localOrigin = glm::vec3(inverseModel * glm::vec4(rayOrigin, 1.0f));
+            const glm::vec3 localDirection = glm::normalize(glm::vec3(inverseModel * glm::vec4(rayDirection, 0.0f)));
+
+            float localHitDistance = 0.0f;
+            if (!IntersectRayAabb(localOrigin, localDirection, boundsMin, boundsMax, localHitDistance))
+            {
+                continue;
+            }
+
+            const glm::vec3 localHitPoint = localOrigin + localDirection * localHitDistance;
+            const glm::vec3 worldHitPoint = glm::vec3(model * glm::vec4(localHitPoint, 1.0f));
+            const float worldHitDistance = glm::length(worldHitPoint - rayOrigin);
+            if (worldHitDistance < closestHitDistance)
+            {
+                closestHitDistance = worldHitDistance;
+                hitEntity = scene->GetEntity(id);
+            }
+        }
+
+        if (hitEntity == m_SelectionContext)
+        {
+            return static_cast<bool>(hitEntity);
+        }
+
+        m_SelectionContext = hitEntity;
+        return static_cast<bool>(hitEntity);
     }
 
     void EditorLayer::RequestNewScene()
@@ -876,6 +1030,7 @@ namespace Colossus
     {
 #ifdef COLOSSUS_HAS_IMGUIZMO
         m_IsUsingGizmo = false;
+        m_IsHoveringGizmo = false;
 
         if (!m_SelectionContext || m_ActiveViewportTool == Editor::ViewportTool::Select || m_SceneState != SceneState::Edit)
         {
@@ -920,6 +1075,7 @@ namespace Colossus
             }
         }
 
+        m_IsHoveringGizmo = ImGuizmo::IsOver();
         m_IsUsingGizmo = ImGuizmo::IsUsing();
         drawList->PopClipRect();
 #endif

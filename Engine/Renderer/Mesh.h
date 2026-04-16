@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 
+#include <glm/vec3.hpp>
+
 namespace Colossus
 {
     // Interleaved vertex format consumed by the static mesh renderer.
@@ -26,6 +28,9 @@ namespace Colossus
 
         void Draw() const;
 
+        const glm::vec3& GetBoundsMin() const { return m_BoundsMin; }
+        const glm::vec3& GetBoundsMax() const { return m_BoundsMax; }
+
         static Mesh CreateCube();
         static Mesh CreatePlane();
         static Mesh CreateSphere(uint32_t latitudeSegments = 16, uint32_t longitudeSegments = 24);
@@ -35,5 +40,7 @@ namespace Colossus
         unsigned int m_VertexBuffer = 0;
         unsigned int m_IndexBuffer = 0;
         uint32_t m_IndexCount = 0;
+        glm::vec3 m_BoundsMin { 0.0f };
+        glm::vec3 m_BoundsMax { 0.0f };
     };
 }

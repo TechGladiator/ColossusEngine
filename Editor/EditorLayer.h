@@ -45,8 +45,10 @@ namespace Colossus
         };
 
         bool OnKeyPressed(KeyPressedEvent& event);
+        bool OnMouseButtonPressed(MouseButtonPressedEvent& event);
         bool OnMouseScrolled(MouseScrolledEvent& event);
         bool IsMouseOverViewport() const;
+        bool PickViewportSelection();
 
         void RequestNewScene();
         void RequestOpenScene(const std::filesystem::path& path);
@@ -104,5 +106,6 @@ namespace Colossus
         bool m_ConsoleAutoScroll = true;
         std::size_t m_LastVisibleConsoleEntryCount = 0;
         bool m_IsUsingGizmo = false;
+        bool m_IsHoveringGizmo = false;
     };
 }

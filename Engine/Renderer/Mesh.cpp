@@ -1,15 +1,32 @@
 #include "Engine/Renderer/Mesh.h"
 
 #include <cmath>
+#include <limits>
 #include <utility>
 
 #include <glad/glad.h>
+#include <glm/common.hpp>
 
 namespace Colossus
 {
     Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices)
         : m_IndexCount(static_cast<uint32_t>(indices.size()))
     {
+        if (!vertices.empty())
+        {
+            const float maxFloat = std::numeric_limits<float>::max();
+            const float minFloat = std::numeric_limits<float>::lowest();
+            m_BoundsMin = { maxFloat, maxFloat, maxFloat };
+            m_BoundsMax = { minFloat, minFloat, minFloat };
+
+            for (const Vertex& vertex : vertices)
+            {
+                const glm::vec3 position(vertex.Position[0], vertex.Position[1], vertex.Position[2]);
+                m_BoundsMin = glm::min(m_BoundsMin, position);
+                m_BoundsMax = glm::max(m_BoundsMax, position);
+            }
+        }
+
         glCreateVertexArrays(1, &m_VertexArray);
         glCreateBuffers(1, &m_VertexBuffer);
         glCreateBuffers(1, &m_IndexBuffer);
@@ -37,7 +54,9 @@ namespace Colossus
         : m_VertexArray(std::exchange(other.m_VertexArray, 0)),
           m_VertexBuffer(std::exchange(other.m_VertexBuffer, 0)),
           m_IndexBuffer(std::exchange(other.m_IndexBuffer, 0)),
-          m_IndexCount(std::exchange(other.m_IndexCount, 0))
+          m_IndexCount(std::exchange(other.m_IndexCount, 0)),
+          m_BoundsMin(other.m_BoundsMin),
+          m_BoundsMax(other.m_BoundsMax)
     {
     }
 
@@ -53,6 +72,8 @@ namespace Colossus
             m_VertexBuffer = std::exchange(other.m_VertexBuffer, 0);
             m_IndexBuffer = std::exchange(other.m_IndexBuffer, 0);
             m_IndexCount = std::exchange(other.m_IndexCount, 0);
+            m_BoundsMin = other.m_BoundsMin;
+            m_BoundsMax = other.m_BoundsMax;
         }
 
         return *this;
