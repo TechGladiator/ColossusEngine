@@ -80,7 +80,7 @@ namespace Colossus
         bool IntersectRayAabb(const glm::vec3& origin, const glm::vec3& direction, const glm::vec3& boundsMin, const glm::vec3& boundsMax, float& distance)
         {
             constexpr float epsilon = 1e-6f;
-            float nearDistance = 0.0f;
+            float nearDistance = std::numeric_limits<float>::lowest();
             float farDistance = std::numeric_limits<float>::max();
 
             for (int axis = 0; axis < 3; ++axis)
