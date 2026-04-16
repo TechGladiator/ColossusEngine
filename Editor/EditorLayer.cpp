@@ -199,6 +199,7 @@ namespace Colossus
         }
         DrawConsole();
         DrawGizmos();
+        ProcessPendingViewportPick();
         DrawUnsavedChangesPopup();
 
         if (m_ShowDemoWindow)
@@ -346,7 +347,6 @@ namespace Colossus
             !m_ViewportPanel.IsContentHovered() ||
             !IsMouseOverViewport() ||
             m_IsUsingGizmo ||
-            m_IsHoveringGizmo ||
             Input::IsKeyPressed(GLFW_KEY_LEFT_ALT) ||
             Input::IsKeyPressed(GLFW_KEY_RIGHT_ALT) ||
             Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT))
@@ -354,7 +354,9 @@ namespace Colossus
             return false;
         }
 
-        return PickViewportSelection();
+        m_HasPendingViewportPick = true;
+        m_PendingViewportPickMousePosition = Input::GetMousePosition();
+        return true;
     }
 
     bool EditorLayer::IsMouseOverViewport() const
@@ -371,7 +373,7 @@ namespace Colossus
             mousePosition.y >= bounds[0].y && mousePosition.y <= bounds[1].y;
     }
 
-    bool EditorLayer::PickViewportSelection()
+    bool EditorLayer::PickViewportSelection(const glm::vec2& mousePosition)
     {
         Ref<Scene> scene = GetActiveScene();
         if (scene == nullptr)
@@ -387,7 +389,6 @@ namespace Colossus
             return false;
         }
 
-        const glm::vec2 mousePosition = Input::GetMousePosition();
         const float normalizedX = ((mousePosition.x - bounds[0].x) / viewportWidth) * 2.0f - 1.0f;
         const float normalizedY = 1.0f - ((mousePosition.y - bounds[0].y) / viewportHeight) * 2.0f;
 
@@ -458,6 +459,23 @@ namespace Colossus
 
         m_SelectionContext = hitEntity;
         return static_cast<bool>(hitEntity);
+    }
+
+    void EditorLayer::ProcessPendingViewportPick()
+    {
+        if (!m_HasPendingViewportPick)
+        {
+            return;
+        }
+
+        m_HasPendingViewportPick = false;
+
+        if (m_SceneState != SceneState::Edit || m_IsUsingGizmo || m_IsHoveringGizmo)
+        {
+            return;
+        }
+
+        PickViewportSelection(m_PendingViewportPickMousePosition);
     }
 
     void EditorLayer::RequestNewScene()
