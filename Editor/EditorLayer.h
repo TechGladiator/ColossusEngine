@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <cstddef>
 
+#include <glm/vec2.hpp>
+
 #include "Editor/Panels/ContentBrowserPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Panels/SceneHierarchyPanel.h"
@@ -48,7 +50,8 @@ namespace Colossus
         bool OnMouseButtonPressed(MouseButtonPressedEvent& event);
         bool OnMouseScrolled(MouseScrolledEvent& event);
         bool IsMouseOverViewport() const;
-        bool PickViewportSelection();
+        bool PickViewportSelection(const glm::vec2& mousePosition);
+        void ProcessPendingViewportPick();
 
         void RequestNewScene();
         void RequestOpenScene(const std::filesystem::path& path);
@@ -107,5 +110,7 @@ namespace Colossus
         std::size_t m_LastVisibleConsoleEntryCount = 0;
         bool m_IsUsingGizmo = false;
         bool m_IsHoveringGizmo = false;
+        bool m_HasPendingViewportPick = false;
+        glm::vec2 m_PendingViewportPickMousePosition = glm::vec2(0.0f);
     };
 }
