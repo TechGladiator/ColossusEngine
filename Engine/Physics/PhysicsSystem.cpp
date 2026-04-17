@@ -180,12 +180,15 @@ namespace Colossus
                     continue;
                 }
 
-                if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+                if (auto* app = Application::TryGet())
                 {
-                    Entity firstEntity = scene.GetEntity(UUID(pair.First));
-                    Entity secondEntity = scene.GetEntity(UUID(pair.Second));
-                    scripting->DispatchCollisionEnter(firstEntity, secondEntity);
-                    scripting->DispatchCollisionEnter(secondEntity, firstEntity);
+                    if (auto* scripting = app->GetModuleRegistry().Get<ScriptingSystem>())
+                    {
+                        Entity firstEntity = scene.GetEntity(UUID(pair.First));
+                        Entity secondEntity = scene.GetEntity(UUID(pair.Second));
+                        scripting->DispatchCollisionEnter(firstEntity, secondEntity);
+                        scripting->DispatchCollisionEnter(secondEntity, firstEntity);
+                    }
                 }
             }
         }
@@ -198,19 +201,22 @@ namespace Colossus
 
         if (hasExitedPairs)
         {
-            if (auto* scripting = Application::Get().GetModuleRegistry().Get<ScriptingSystem>())
+            if (auto* app = Application::TryGet())
             {
-                for (const CollisionPairKey& pair : m_ActiveCollisionPairs)
+                if (auto* scripting = app->GetModuleRegistry().Get<ScriptingSystem>())
                 {
-                    if (currentPairs.contains(pair))
+                    for (const CollisionPairKey& pair : m_ActiveCollisionPairs)
                     {
-                        continue;
-                    }
+                        if (currentPairs.contains(pair))
+                        {
+                            continue;
+                        }
 
-                    Entity firstEntity = scene.GetEntity(UUID(pair.First));
-                    Entity secondEntity = scene.GetEntity(UUID(pair.Second));
-                    scripting->DispatchCollisionExit(firstEntity, secondEntity);
-                    scripting->DispatchCollisionExit(secondEntity, firstEntity);
+                        Entity firstEntity = scene.GetEntity(UUID(pair.First));
+                        Entity secondEntity = scene.GetEntity(UUID(pair.Second));
+                        scripting->DispatchCollisionExit(firstEntity, secondEntity);
+                        scripting->DispatchCollisionExit(secondEntity, firstEntity);
+                    }
                 }
             }
         }

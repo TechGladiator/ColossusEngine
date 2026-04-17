@@ -41,6 +41,7 @@ namespace Colossus
         const ModuleRegistry& GetModuleRegistry() const { return m_ModuleRegistry; }
 
         static Application& Get() { return *s_Instance; }
+        static Application* TryGet() { return s_Instance; }
 
     protected:
         // Optional hook used by derived apps to begin an immediate-mode GUI frame.
