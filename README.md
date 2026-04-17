@@ -44,13 +44,54 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 - built-in native behavior registry for quick runtime tests
 - editor inspector support for all new Phase 3 components
 
-## Phase 4 Plan (Gameplay + Runtime Foundations)
+## Current Phase 4 Progress
+
+- instance-backed native script lifecycle with `OnCreate`, `OnDestroy`, `OnUpdate`, `OnCollisionEnter`, and `OnCollisionExit`
+- per-entity native script parameter editing in the inspector for `float`, `int`, `bool`, and `string` values
+- native script parameter serialization so tuning data persists in scene files
+- fixed-timestep runtime physics stepping at 60 Hz instead of direct per-frame integration
+- lightweight overlap-based collision enter/exit dispatch routed into native scripts
+- inspector support for rigidbody constraints and box collider trigger mode
+- play mode scene cloning and teardown so runtime state does not overwrite edit scene data
+
+## Phase 4 Status (Gameplay + Runtime Foundations)
 
 ### Goals
 
 - turn Phase 3 scaffolding into practical gameplay systems usable in small prototype levels
 - improve runtime determinism and component update flow to reduce editor/play inconsistencies
 - establish a stable path for moving from test scenes to reusable gameplay content
+
+### Status Snapshot (April 16, 2026)
+
+1. **Native Script Lifecycle v1** - Mostly Complete
+   - instance-backed lifecycle is implemented with runtime-created script instances and `OnCreate`, `OnDestroy`, and `OnUpdate`
+   - collision hooks are implemented and routed through `OnCollisionEnter` and `OnCollisionExit`
+   - inspector editing and scene serialization exist for per-entity `float`, `int`, `bool`, and `string` parameters
+   - runtime safety checks and console errors exist for missing class bindings, missing registered classes, and lifecycle exceptions
+   - remaining gap: parameter editing is generic/manual rather than driven by per-script field definitions
+
+2. **Physics Step Improvements** - Mostly Complete
+   - play mode uses a fixed 60 Hz accumulator-based simulation step
+   - collision enter/exit events are tracked and forwarded to native scripts
+   - rigidbody constraints and collider trigger mode are exposed in the inspector and serialized
+   - remaining gaps: physics is still overlap-only with no collision resolution, and trigger mode currently exists as data/UI without specialized trigger behavior
+
+3. **Audio Playback Backend Integration** - Not Complete
+   - audio is still a stub backend with simulated playing state only
+   - `play/stop/loop/volume/pitch` backend behavior is not fully implemented
+   - one-shot SFX playback from scripts/components is not implemented
+   - listener synchronization with an active runtime camera/entity is not implemented
+
+4. **Prefab Prototype Pipeline** - Not Started
+   - no prefab asset type exists yet
+   - no prefab save/apply/revert workflow exists yet
+   - no prefab linkage or override indicators exist in the hierarchy or inspector
+
+5. **Play Mode Reliability & Debug Tooling** - Partial
+   - edit/play scene duplication and runtime teardown are in place
+   - current console logging surfaces runtime errors, but only as plain text entries
+   - remaining gaps: no dedicated runtime debug panel, no clickable object-context logging, and no automated repeated play-mode reset coverage yet
 
 ### Planned Deliverables
 
@@ -78,6 +119,34 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
    - add deterministic scene clone/reset rules across repeated play sessions
    - create a lightweight runtime debug panel (entity count, script count, physics contacts, audio voices)
    - improve runtime error surfacing with clickable object context where possible
+
+### Remaining Phase 4 Work (Dependency Order)
+
+1. **Add runtime diagnostics plumbing**
+   - expose script instance counts, active collision pair counts, and audio voice counts from runtime systems
+   - extend log entries with optional entity/object context so editor UI can target the source of runtime errors
+
+2. **Finish the audio backend**
+   - replace simulated audio state with a minimal real playback path
+   - add `play`, `stop`, `loop`, `volume`, and `pitch` support on `AudioSource`
+   - add one-shot SFX playback hooks usable from scripts and runtime components
+   - sync the active listener to the runtime camera or primary listener entity
+
+3. **Add play-mode reliability regression coverage**
+   - create automated coverage for repeated play/stop cycles
+   - verify runtime-only state is discarded and edit-scene data remains unchanged after repeated sessions
+
+4. **Implement prefab assets and serialization**
+   - introduce a prefab asset type for reusable entity hierarchies
+   - support prefab instancing and source data round-tripping
+
+5. **Build prefab editor workflow**
+   - add save/apply/revert flows between prefab instances and prefab sources
+   - surface prefab links and override state in the hierarchy and inspector
+
+6. **Add the runtime debug panel**
+   - build a lightweight panel on top of the diagnostics data above
+   - show entity count, script count, physics contacts, audio voices, and recent runtime errors with object context where possible
 
 ### Success Criteria
 
