@@ -151,7 +151,7 @@ namespace Colossus
             }
 
             const glm::vec3 scaledHalfExtents = glm::abs(data->Transform.Scale) * data->BoxCollider->HalfExtents;
-            const glm::vec3 center = data->Transform.Translation + data->BoxCollider->Offset;
+            const glm::vec3 center = data->Transform.Translation + (data->Transform.Scale * data->BoxCollider->Offset);
             colliders.push_back(WorldBoxCollider {
                 .EntityId = id,
                 .Min = center - scaledHalfExtents,
