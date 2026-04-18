@@ -28,6 +28,29 @@ namespace Colossus
 
             return nullptr;
         }
+
+        LogContext MakeEntityLogContext(Entity entity)
+        {
+            LogContext context;
+            if (entity)
+            {
+                context.EntityUuid = entity.GetUUID();
+                context.EntityTag = entity.Tag().Tag;
+            }
+
+            return context;
+        }
+
+        void LogScriptError(Entity entity, const std::string& message)
+        {
+            if (entity)
+            {
+                COLOSSUS_ERROR_CONTEXT(message, MakeEntityLogContext(entity));
+                return;
+            }
+
+            COLOSSUS_ERROR(message);
+        }
     }
 
     void NativeScriptInstance::Bind(Entity entity, const NativeScriptComponent& component)
@@ -49,7 +72,7 @@ namespace Colossus
             return *value;
         }
 
-        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected float parameter '" + name + "'.");
+        LogScriptError(GetEntity(), "Native Script '" + m_Component->ClassName + "' expected float parameter '" + name + "'.");
         return defaultValue;
     }
 
@@ -66,7 +89,7 @@ namespace Colossus
             return *value;
         }
 
-        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected int parameter '" + name + "'.");
+        LogScriptError(GetEntity(), "Native Script '" + m_Component->ClassName + "' expected int parameter '" + name + "'.");
         return defaultValue;
     }
 
@@ -83,7 +106,7 @@ namespace Colossus
             return *value;
         }
 
-        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected bool parameter '" + name + "'.");
+        LogScriptError(GetEntity(), "Native Script '" + m_Component->ClassName + "' expected bool parameter '" + name + "'.");
         return defaultValue;
     }
 
@@ -100,7 +123,7 @@ namespace Colossus
             return *value;
         }
 
-        COLOSSUS_ERROR("Native Script '" + m_Component->ClassName + "' expected string parameter '" + name + "'.");
+        LogScriptError(GetEntity(), "Native Script '" + m_Component->ClassName + "' expected string parameter '" + name + "'.");
         return defaultValue;
     }
 
@@ -137,6 +160,7 @@ namespace Colossus
     void ScriptingSystem::OnShutdown(Application&)
     {
         m_RuntimeActive = false;
+        m_LiveScriptInstanceCount = 0;
         m_LoggedBindingErrors.clear();
     }
 
@@ -166,6 +190,7 @@ namespace Colossus
     void ScriptingSystem::OnRuntimeStart(Scene& scene)
     {
         m_RuntimeActive = true;
+        m_LiveScriptInstanceCount = 0;
         m_LoggedBindingErrors.clear();
 
         for (const UUID id : scene.GetEntityOrder())
@@ -188,7 +213,7 @@ namespace Colossus
         {
             if (!m_LoggedBindingErrors.contains(entity.GetUUID()))
             {
-                COLOSSUS_ERROR("Entity '" + entity.Tag().Tag + "' has Native Script enabled but no class binding.");
+                LogScriptError(entity, "Entity '" + entity.Tag().Tag + "' has Native Script enabled but no class binding.");
                 m_LoggedBindingErrors.insert(entity.GetUUID());
             }
             return nullptr;
@@ -199,7 +224,7 @@ namespace Colossus
         {
             if (!m_LoggedBindingErrors.contains(entity.GetUUID()))
             {
-                COLOSSUS_ERROR("Entity '" + entity.Tag().Tag + "' is bound to missing Native Script class '" + script.ClassName + "'.");
+                LogScriptError(entity, "Entity '" + entity.Tag().Tag + "' is bound to missing Native Script class '" + script.ClassName + "'.");
                 m_LoggedBindingErrors.insert(entity.GetUUID());
             }
             return nullptr;
@@ -208,12 +233,13 @@ namespace Colossus
         std::unique_ptr<NativeScriptInstance> instance = factoryIterator->second ? factoryIterator->second() : nullptr;
         if (!instance)
         {
-            COLOSSUS_ERROR("Native Script class factory returned null for '" + script.ClassName + "'.");
+            LogScriptError(entity, "Native Script class factory returned null for '" + script.ClassName + "'.");
             return nullptr;
         }
 
         script.RuntimeInstance = instance.release();
         script.RuntimeInstance->Bind(entity, script);
+        ++m_LiveScriptInstanceCount;
         return script.RuntimeInstance;
     }
 
@@ -241,14 +267,16 @@ namespace Colossus
         }
         catch (const std::exception& exception)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate exception: " + std::string(exception.what()));
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCreate exception: " + std::string(exception.what()));
+            --m_LiveScriptInstanceCount;
             delete script.RuntimeInstance;
             script.RuntimeInstance = nullptr;
             return nullptr;
         }
         catch (...)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCreate failed with unknown exception.");
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCreate failed with unknown exception.");
+            --m_LiveScriptInstanceCount;
             delete script.RuntimeInstance;
             script.RuntimeInstance = nullptr;
             return nullptr;
@@ -276,15 +304,16 @@ namespace Colossus
         }
         catch (const std::exception& exception)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnDestroy exception: " + std::string(exception.what()));
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnDestroy exception: " + std::string(exception.what()));
         }
         catch (...)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnDestroy failed with unknown exception.");
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnDestroy failed with unknown exception.");
         }
 
         delete script.RuntimeInstance;
         script.RuntimeInstance = nullptr;
+        --m_LiveScriptInstanceCount;
     }
 
     void ScriptingSystem::DispatchCollisionEnter(Entity entity, Entity other)
@@ -307,11 +336,11 @@ namespace Colossus
         }
         catch (const std::exception& exception)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionEnter exception: " + std::string(exception.what()));
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCollisionEnter exception: " + std::string(exception.what()));
         }
         catch (...)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionEnter failed with unknown exception.");
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCollisionEnter failed with unknown exception.");
         }
     }
 
@@ -335,11 +364,11 @@ namespace Colossus
         }
         catch (const std::exception& exception)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionExit exception: " + std::string(exception.what()));
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCollisionExit exception: " + std::string(exception.what()));
         }
         catch (...)
         {
-            COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnCollisionExit failed with unknown exception.");
+            LogScriptError(entity, "Native Script '" + script.ClassName + "' OnCollisionExit failed with unknown exception.");
         }
     }
 
@@ -377,11 +406,11 @@ namespace Colossus
             }
             catch (const std::exception& exception)
             {
-                COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnUpdate exception: " + std::string(exception.what()));
+                LogScriptError(entity, "Native Script '" + script.ClassName + "' OnUpdate exception: " + std::string(exception.what()));
             }
             catch (...)
             {
-                COLOSSUS_ERROR("Native Script '" + script.ClassName + "' OnUpdate failed with unknown exception.");
+                LogScriptError(entity, "Native Script '" + script.ClassName + "' OnUpdate failed with unknown exception.");
             }
         }
     }
@@ -399,11 +428,19 @@ namespace Colossus
         }
 
         m_LoggedBindingErrors.clear();
+        m_LiveScriptInstanceCount = 0;
         m_RuntimeActive = false;
     }
 
     void ScriptingSystem::RegisterBuiltInScripts()
     {
         RegisterScript("HoverSpin", []() { return std::make_unique<HoverSpinScript>(); });
+    }
+
+    ScriptingSystem::RuntimeStats ScriptingSystem::GetRuntimeStats() const
+    {
+        return RuntimeStats {
+            .LiveScriptInstanceCount = m_LiveScriptInstanceCount
+        };
     }
 }
