@@ -260,9 +260,10 @@ namespace Colossus
             const glm::vec3 toAnchor = m_AnchorPoint - transform.Translation;
             glm::vec3 velocity { 0.0f, 0.0f, 0.0f };
 
-            if (glm::dot(toAnchor, toAnchor) > 0.15f)
+            const glm::vec3 toAnchorXZ { toAnchor.x, 0.0f, toAnchor.z };
+            if (glm::dot(toAnchorXZ, toAnchorXZ) > 0.15f)
             {
-                const glm::vec3 direction = glm::normalize(glm::vec3(toAnchor.x, 0.0f, toAnchor.z));
+                const glm::vec3 direction = glm::normalize(toAnchorXZ);
                 velocity = direction * chaseSpeed;
             }
 
