@@ -189,9 +189,18 @@ namespace Colossus
 
     void ScriptingSystem::OnRuntimeStart(Scene& scene)
     {
+        m_LoggedBindingErrors.clear();
+
+        // Tear down any stale runtime instances before creating fresh ones.
+        // This keeps restart behavior deterministic even if runtime start is
+        // invoked repeatedly without an explicit runtime stop in between.
+        for (const UUID id : scene.GetEntityOrder())
+        {
+            DestroyScriptInstance(scene.GetEntity(id));
+        }
+
         m_RuntimeActive = true;
         m_LiveScriptInstanceCount = 0;
-        m_LoggedBindingErrors.clear();
 
         for (const UUID id : scene.GetEntityOrder())
         {
@@ -202,7 +211,6 @@ namespace Colossus
             }
 
             auto& script = *entity.NativeScript();
-            DestroyScriptInstance(entity);
             EnsureScriptInstance(entity, script);
         }
     }
