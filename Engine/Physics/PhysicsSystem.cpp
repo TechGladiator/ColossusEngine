@@ -180,15 +180,18 @@ namespace Colossus
                     continue;
                 }
 
-                if (auto* app = Application::TryGet())
+                Application* application = Application::TryGet();
+                if (application == nullptr)
                 {
-                    if (auto* scripting = app->GetModuleRegistry().Get<ScriptingSystem>())
-                    {
-                        Entity firstEntity = scene.GetEntity(UUID(pair.First));
-                        Entity secondEntity = scene.GetEntity(UUID(pair.Second));
-                        scripting->DispatchCollisionEnter(firstEntity, secondEntity);
-                        scripting->DispatchCollisionEnter(secondEntity, firstEntity);
-                    }
+                    continue;
+                }
+
+                if (auto* scripting = application->GetModuleRegistry().Get<ScriptingSystem>())
+                {
+                    Entity firstEntity = scene.GetEntity(UUID(pair.First));
+                    Entity secondEntity = scene.GetEntity(UUID(pair.Second));
+                    scripting->DispatchCollisionEnter(firstEntity, secondEntity);
+                    scripting->DispatchCollisionEnter(secondEntity, firstEntity);
                 }
             }
         }
@@ -201,9 +204,10 @@ namespace Colossus
 
         if (hasExitedPairs)
         {
-            if (auto* app = Application::TryGet())
+            Application* application = Application::TryGet();
+            if (application != nullptr)
             {
-                if (auto* scripting = app->GetModuleRegistry().Get<ScriptingSystem>())
+                if (auto* scripting = application->GetModuleRegistry().Get<ScriptingSystem>())
                 {
                     for (const CollisionPairKey& pair : m_ActiveCollisionPairs)
                     {
@@ -229,5 +233,12 @@ namespace Colossus
         m_RuntimeActive = false;
         m_AccumulatorSeconds = 0.0f;
         m_ActiveCollisionPairs.clear();
+    }
+
+    PhysicsSystem::RuntimeStats PhysicsSystem::GetRuntimeStats() const
+    {
+        return RuntimeStats {
+            .ActiveCollisionPairCount = m_ActiveCollisionPairs.size()
+        };
     }
 }

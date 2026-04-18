@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "Engine/Core/Module.h"
 
 namespace Colossus
@@ -10,6 +12,11 @@ namespace Colossus
     class AudioSystem final : public EngineModule
     {
     public:
+        struct RuntimeStats
+        {
+            std::size_t ActiveVoiceCount = 0;
+        };
+
         const char* GetName() const override { return "AudioSystem"; }
         void OnInitialize(Application&) override;
         void OnShutdown(Application&) override;
@@ -17,8 +24,12 @@ namespace Colossus
         void OnRuntimeStart(Scene& scene);
         void UpdateScene(Scene& scene, Timestep timestep);
         void OnRuntimeStop(Scene& scene);
+        RuntimeStats GetRuntimeStats() const;
 
     private:
+        void RefreshRuntimeStats(const Scene& scene);
+
         bool m_RuntimeActive = false;
+        std::size_t m_ActiveVoiceCount = 0;
     };
 }
