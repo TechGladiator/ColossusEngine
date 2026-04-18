@@ -90,8 +90,9 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 
 5. **Play Mode Reliability & Debug Tooling** - Partial
    - edit/play scene duplication and runtime teardown are in place
-   - current console logging surfaces runtime errors, but only as plain text entries
-   - remaining gaps: no dedicated runtime debug panel, no clickable object-context logging, and no automated repeated play-mode reset coverage yet
+   - runtime systems now expose lightweight diagnostics for script instances, collision pairs, and audio voices
+   - runtime errors can now carry optional entity context in log entries for future editor/debug tooling
+   - remaining gaps: no dedicated runtime debug panel, no clickable object-context console flow yet, and no automated repeated play-mode reset stress coverage yet
 
 ### Planned Deliverables
 
@@ -125,6 +126,7 @@ Colossus Engine is an experimental C++ game engine and visual editor built for f
 1. **Add runtime diagnostics plumbing**
    - expose script instance counts, active collision pair counts, and audio voice counts from runtime systems
    - extend log entries with optional entity/object context so editor UI can target the source of runtime errors
+   - status: implemented for engine/runtime plumbing; editor-facing panel and interaction still pending
 
 2. **Finish the audio backend**
    - replace simulated audio state with a minimal real playback path
