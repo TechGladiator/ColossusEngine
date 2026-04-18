@@ -18,6 +18,17 @@ namespace Colossus
 
     void Log::Write(LogLevel level, const std::string& message)
     {
+        const LogContext* context = nullptr;
+        Write(level, message, context);
+    }
+
+    void Log::Write(LogLevel level, const std::string& message, const LogContext& context)
+    {
+        Write(level, message, &context);
+    }
+
+    void Log::Write(LogLevel level, const std::string& message, const LogContext* context)
+    {
         std::lock_guard lock(s_Mutex);
 
         const auto now = std::chrono::system_clock::now();
@@ -32,7 +43,14 @@ namespace Colossus
         std::ostringstream stream;
         stream << std::put_time(&localTime, "%H:%M:%S") << " [" << ToPrefix(level) << "] " << message;
 
-        const LogEntry entry { level, stream.str() };
+        LogEntry entry;
+        entry.Level = level;
+        entry.Message = stream.str();
+        if (context != nullptr)
+        {
+            entry.Context = *context;
+        }
+
         s_Entries.push_back(entry);
         std::cout << entry.Message << std::endl;
     }
