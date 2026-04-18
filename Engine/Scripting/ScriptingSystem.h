@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
@@ -49,6 +50,11 @@ namespace Colossus
     class ScriptingSystem final : public EngineModule
     {
     public:
+        struct RuntimeStats
+        {
+            std::size_t LiveScriptInstanceCount = 0;
+        };
+
         const char* GetName() const override { return "ScriptingSystem"; }
         void OnInitialize(Application&) override;
         void OnShutdown(Application&) override;
@@ -62,6 +68,7 @@ namespace Colossus
         void OnRuntimeStop(Scene& scene);
         void DispatchCollisionEnter(Entity entity, Entity other);
         void DispatchCollisionExit(Entity entity, Entity other);
+        RuntimeStats GetRuntimeStats() const;
 
     private:
         void RegisterBuiltInScripts();
@@ -72,5 +79,6 @@ namespace Colossus
         std::unordered_map<std::string, NativeScriptFactory> m_ScriptFactories;
         std::unordered_set<UUID> m_LoggedBindingErrors;
         bool m_RuntimeActive = false;
+        std::size_t m_LiveScriptInstanceCount = 0;
     };
 }
