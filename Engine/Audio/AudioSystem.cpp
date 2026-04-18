@@ -13,6 +13,7 @@ namespace Colossus
     void AudioSystem::OnShutdown(Application&)
     {
         m_RuntimeActive = false;
+        m_ActiveVoiceCount = 0;
     }
 
     void AudioSystem::OnRuntimeStart(Scene& scene)
@@ -27,6 +28,8 @@ namespace Colossus
                 data->AudioSource->SimulatedPlaying = true;
             }
         }
+
+        RefreshRuntimeStats(scene);
     }
 
     void AudioSystem::UpdateScene(Scene& scene, Timestep)
@@ -49,6 +52,8 @@ namespace Colossus
                 data->AudioSource->SimulatedPlaying = false;
             }
         }
+
+        RefreshRuntimeStats(scene);
     }
 
     void AudioSystem::OnRuntimeStop(Scene& scene)
@@ -63,5 +68,27 @@ namespace Colossus
                 data->AudioSource->SimulatedPlaying = false;
             }
         }
+
+        m_ActiveVoiceCount = 0;
+    }
+
+    void AudioSystem::RefreshRuntimeStats(const Scene& scene)
+    {
+        m_ActiveVoiceCount = 0;
+        for (const UUID id : scene.GetEntityOrder())
+        {
+            const auto* data = scene.TryGetEntityData(id);
+            if (data != nullptr && data->AudioSource.has_value() && data->AudioSource->SimulatedPlaying)
+            {
+                ++m_ActiveVoiceCount;
+            }
+        }
+    }
+
+    AudioSystem::RuntimeStats AudioSystem::GetRuntimeStats() const
+    {
+        return RuntimeStats {
+            .ActiveVoiceCount = m_ActiveVoiceCount
+        };
     }
 }

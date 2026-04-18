@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <unordered_set>
 
@@ -13,6 +14,11 @@ namespace Colossus
     class PhysicsSystem final : public EngineModule
     {
     public:
+        struct RuntimeStats
+        {
+            std::size_t ActiveCollisionPairCount = 0;
+        };
+
         struct CollisionPairKey
         {
             uint64_t First = 0;
@@ -33,6 +39,7 @@ namespace Colossus
         void OnRuntimeStart(Scene& scene);
         void Simulate(Scene& scene, Timestep timestep);
         void OnRuntimeStop(Scene& scene);
+        RuntimeStats GetRuntimeStats() const;
 
     private:
         void SimulateFixedStep(Scene& scene, float fixedSeconds);
