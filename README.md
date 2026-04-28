@@ -228,8 +228,13 @@ E:\dev\vcpkg\bootstrap-vcpkg.bat
 Install the libraries used by Colossus Engine:
 
 ```powershell
-E:\dev\vcpkg\vcpkg install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-windows
+E:\dev\vcpkg\vcpkg install glfw3 glad glm yaml-cpp imgui[core,docking-experimental,glfw-binding,opengl3-binding] imguizmo --triplet x64-windows
 ```
+
+> `ColossusEditor` requires Dear ImGui docking + GLFW/OpenGL backend headers (for example `imgui_impl_glfw.h`), so the `imgui` features above are required.
+>
+> If you previously installed `imgui` without these features, run:
+> `vcpkg remove imgui --triplet <triplet>` and then re-run the install command.
 
 ### 4. Point CMake at `vcpkg`
 
@@ -355,8 +360,13 @@ git clone https://github.com/microsoft/vcpkg "$HOME/dev/vcpkg"
 Install Colossus dependencies for Linux:
 
 ```bash
-"$HOME/dev/vcpkg/vcpkg" install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-linux
+"$HOME/dev/vcpkg/vcpkg" install glfw3 glad glm yaml-cpp imgui[core,docking-experimental,glfw-binding,opengl3-binding] imguizmo --triplet x64-linux
 ```
+
+> `ColossusEditor` requires Dear ImGui docking + GLFW/OpenGL backend headers (for example `imgui_impl_glfw.h`), so the `imgui` features above are required.
+>
+> If you previously installed `imgui` without these features, run:
+> `vcpkg remove imgui --triplet <triplet>` and then re-run the install command.
 
 ### 4. Configure CMake with the `vcpkg` toolchain
 
