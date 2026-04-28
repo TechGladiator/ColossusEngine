@@ -321,6 +321,95 @@ Remove-Item -Recurse -Force .\build
 cmd /C ".\ProjectFiles\InvokeTargetBuild.cmd" Build __ALL__ Debug
 ```
 
+## Linux Setup From Scratch (Ubuntu/Debian)
+
+This project builds on Linux with CMake + Ninja and `vcpkg`.
+
+### 1. Install required system packages
+
+Install the compiler toolchain, CMake/Ninja, and OpenGL/X11 development packages GLFW needs:
+
+```bash
+sudo apt update
+sudo apt install -y \
+  build-essential git cmake ninja-build pkg-config \
+  xorg-dev libgl1-mesa-dev
+```
+
+### 2. Clone the repository
+
+```bash
+git clone https://github.com/TechGladiator/ColossusEngine.git
+cd ColossusEngine
+```
+
+### 3. Install `vcpkg`
+
+Clone and bootstrap `vcpkg` in a stable location:
+
+```bash
+git clone https://github.com/microsoft/vcpkg "$HOME/dev/vcpkg"
+"$HOME/dev/vcpkg/bootstrap-vcpkg.sh"
+```
+
+Install Colossus dependencies for Linux:
+
+```bash
+"$HOME/dev/vcpkg/vcpkg" install glfw3 glad glm yaml-cpp imgui imguizmo --triplet x64-linux
+```
+
+### 4. Configure CMake with the `vcpkg` toolchain
+
+Set `VCPKG_ROOT` in your shell:
+
+```bash
+export VCPKG_ROOT="$HOME/dev/vcpkg"
+```
+
+Configure a debug build with Ninja:
+
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DVCPKG_TARGET_TRIPLET=x64-linux
+```
+
+### 5. Build the project
+
+```bash
+cmake --build build -j
+```
+
+Targets:
+
+- `ColossusEditor`
+- `ColossusSandbox`
+
+Build outputs:
+
+- `build/bin/ColossusEditor`
+- `build/bin/ColossusSandbox`
+
+### 6. Run editor or sandbox
+
+```bash
+./build/bin/ColossusEditor
+# or
+./build/bin/ColossusSandbox
+```
+
+### 7. Clean rebuild if configuration gets out of sync
+
+```bash
+rm -rf build
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DVCPKG_TARGET_TRIPLET=x64-linux
+cmake --build build -j
+```
+
 ## Folder Structure
 
 ```text
