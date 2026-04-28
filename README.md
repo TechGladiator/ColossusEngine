@@ -353,6 +353,7 @@ cd ColossusEngine
 Clone and bootstrap `vcpkg` in a stable location:
 
 ```bash
+mkdir -p "$HOME/dev"
 git clone https://github.com/microsoft/vcpkg "$HOME/dev/vcpkg"
 "$HOME/dev/vcpkg/bootstrap-vcpkg.sh"
 ```
