@@ -4,6 +4,8 @@
 
 #include "Editor/EditorLayer.h"
 #include "Engine/Core/Application.h"
+#include "Engine/Scripting/ScriptingSystem.h"
+#include "Sandbox/Scripts/SandboxScripts.h"
 
 namespace Colossus
 {
@@ -34,6 +36,11 @@ namespace Colossus
 
             ImGui_ImplGlfw_InitForOpenGL(GetWindow().GetNativeWindow(), true);
             ImGui_ImplOpenGL3_Init("#version 450");
+
+            if (auto* scripting = GetModuleRegistry().Get<ScriptingSystem>())
+            {
+                RegisterSandboxScripts(*scripting);
+            }
 
             PushLayer(CreateRef<EditorLayer>());
         }

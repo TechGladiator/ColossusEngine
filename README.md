@@ -43,12 +43,14 @@ This project is being built using Cursor (now Grok Build) and Grok Bot.
 - physics scaffolding with `Rigidbody` and `BoxCollider` scene components plus placeholder velocity/gravity integration
 - audio scaffolding with `AudioSource` and `AudioListener` scene components plus simulated runtime state
 - native scripting scaffolding with behavior-name-based `NativeScript` components
-- built-in native behavior registry for quick runtime tests
+- built-in `HoverSpin` sample script for quick runtime tests
 - editor inspector support for all new Phase 3 components
 
 ## Dark Souls-Inspired Sandbox Prototype
 
 The sandbox now boots into `Sandbox/Assets/Scenes/DarkSoulsPrototype.colscene`, a combat-focused micro vertical slice that demonstrates how far the current runtime systems can already be pushed without introducing a separate gameplay framework.
+
+Player and enemy controllers live in `Sandbox/Scripts` and are registered by both the sandbox and the editor before runtime starts. `HoverSpin` remains the engine's built-in sample script.
 
 ### What It Demonstrates
 

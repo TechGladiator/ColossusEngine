@@ -7,6 +7,7 @@
 void RunSceneSerializerTests();
 void RunPhysicsSystemTests();
 void RunRuntimeDiagnosticsTests();
+void RunSandboxScriptsTests();
 
 int main()
 {
@@ -33,6 +34,7 @@ int main()
     RunSceneSerializerTests();
     RunPhysicsSystemTests();
     RunRuntimeDiagnosticsTests();
+    RunSandboxScriptsTests();
 
     return 0;
 }

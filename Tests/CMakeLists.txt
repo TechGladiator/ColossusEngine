@@ -3,6 +3,8 @@ set(COLOSSUS_TEST_SOURCES
     RuntimeDiagnosticsTests.cpp
     PhysicsSystemTests.cpp
     SceneSerializerTests.cpp
+    SandboxScriptsTests.cpp
+    ${PROJECT_SOURCE_DIR}/Sandbox/Scripts/SandboxScripts.cpp
 )
 
 add_executable(ColossusEngineTests ${COLOSSUS_TEST_SOURCES})
