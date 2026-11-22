@@ -1,4 +1,7 @@
-add_executable(ColossusSandbox SandboxApp.cpp)
+add_executable(ColossusSandbox
+    SandboxApp.cpp
+    Scripts/SandboxScripts.cpp
+)
 
 target_include_directories(ColossusSandbox
     PRIVATE

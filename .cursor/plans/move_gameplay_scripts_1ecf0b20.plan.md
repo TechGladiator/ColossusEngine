@@ -4,16 +4,16 @@ overview: Move the Dark Souls controllers out of the engine and register them fr
 todos:
   - id: extract-scripts
     content: Move SoulsPlayerController and SoulsEnemyKnight into Sandbox/Scripts and expose RegisterSandboxScripts
-    status: pending
+    status: completed
   - id: trim-engine
     content: Leave only HoverSpin registered inside ScriptingSystem
-    status: pending
+    status: completed
   - id: register-apps
     content: Register sandbox scripts from SandboxApplication and EditorApplication before PushLayer
-    status: pending
+    status: completed
   - id: build-and-test
     content: Compile the script file into both executables and the test target, and assert the two class names register
-    status: pending
+    status: completed
 isProject: false
 ---
 

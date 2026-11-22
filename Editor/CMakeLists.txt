@@ -8,6 +8,7 @@ set(COLOSSUS_EDITOR_SOURCES
 )
 
 add_executable(ColossusEditor ${COLOSSUS_EDITOR_SOURCES})
+target_sources(ColossusEditor PRIVATE ${PROJECT_SOURCE_DIR}/Sandbox/Scripts/SandboxScripts.cpp)
 
 target_include_directories(ColossusEditor
     PRIVATE

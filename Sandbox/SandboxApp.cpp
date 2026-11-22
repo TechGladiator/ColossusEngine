@@ -10,6 +10,7 @@
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scripting/ScriptingSystem.h"
+#include "Sandbox/Scripts/SandboxScripts.h"
 
 namespace Colossus
 {
@@ -113,6 +114,11 @@ namespace Colossus
         SandboxApplication()
             : Application({ .Name = "Colossus Engine Sandbox", .Width = 1280, .Height = 720 })
         {
+            if (auto* scripting = GetModuleRegistry().Get<ScriptingSystem>())
+            {
+                RegisterSandboxScripts(*scripting);
+            }
+
             PushLayer(CreateRef<SandboxLayer>());
         }
     };
