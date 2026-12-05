@@ -4,6 +4,8 @@
 
 Colossus Engine is an experimental C++ game engine and visual editor built for fast solo-developer prototyping. It is intentionally small in scope: the goal is a practical, understandable, extensible foundation for simple 3D games, not feature parity with Unreal, Unity, or Godot.
 
+This project is being built using Cursor (now Grok Build) and Grok Bot.
+
 ## Project Goals
 
 - keep the engine small but real
