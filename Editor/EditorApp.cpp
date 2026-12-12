@@ -32,7 +32,7 @@ namespace Colossus
             colors[ImGuiCol_ButtonHovered] = ImVec4(0.24f, 0.29f, 0.36f, 1.0f);
             colors[ImGuiCol_FrameBg] = ImVec4(0.11f, 0.13f, 0.16f, 1.0f);
             colors[ImGuiCol_Tab] = ImVec4(0.12f, 0.14f, 0.18f, 1.0f);
-            colors[ImGuiCol_TabNext] = ImVec4(0.17f, 0.21f, 0.26f, 1.0f);
+            colors[ImGuiCol_TabSelected] = ImVec4(0.17f, 0.21f, 0.26f, 1.0f);
 
             ImGui_ImplGlfw_InitForOpenGL(GetWindow().GetNativeWindow(), true);
             ImGui_ImplOpenGL3_Init("#version 450");
